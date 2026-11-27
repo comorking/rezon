@@ -3,11 +3,15 @@
 import argparse
 from contextlib import ExitStack
 from datetime import datetime
+from email.message import EmailMessage
+from email.parser import BytesParser
+from email import policy
 from http.cookiejar import CookieJar
 import json
 import os
 from pathlib import Path
 import secrets
+import smtplib
 import socket
 import subprocess
 import sys
@@ -97,7 +101,7 @@ def start(resources, args, directory):
                  "--db", str(directory / "stand.db"), "--port", str(app_port),
                  "--smtp-port", str(smtp_port), "--mail-web", mail_web], env=env)
     wait_http(app_url + "/api/health", 12, app)
-    return app_url, mail_web, expert_key, local_model
+    return app_url, mail_web, expert_key, local_model, smtp_port
 
 
 class Client:
@@ -126,7 +130,7 @@ def check(condition, description):
         raise AssertionError(description)
 
 
-def verify(address, mail_web, key, report):
+def verify(address, mail_web, key, report, smtp_port):
     checks = report["checks"]
     client = Client(address)
     code, html, headers = client.fetch("/")
@@ -144,6 +148,15 @@ def verify(address, mail_web, key, report):
                                   "sources":[s["id"] for s in result["sources"]]})
         check(result["status"] == status, f"{question}: expected {status}; received {result}")
         return result
+
+    for question in ("что ты умеешь и зачем ты мне?", "Что умеет РЕЗОН?", "Чем ты можешь помочь мне?",
+                     "для чего ты мне?", "Для чего ты нужен?", "Как пользоваться РЕЗОНом?"):
+        help_answer = ask(question, "help")
+        check(not help_answer["sources"] and "Попробуйте" in help_answer["text"],
+              "A capability question explains the agent without citing regulations")
+    client.api("/api/cases", {"question": "для чего ты мне?"}, expect=400)
+    ask("Для чего нужна бюджетная оценка?", "clarify")
+    checks.append("Вопрос о возможностях РЕЗОНа не создаёт обращение в службу качества")
 
     prompt = "Можно ли использовать бюджетную оценку для подачи в конкурс?"
     clarification = ask(prompt, "clarify")
@@ -189,6 +202,33 @@ def verify(address, mail_web, key, report):
     check(len(messages) == 3, "Exactly three captured SMTP deliveries")
     report["mail"] = {"messages":len(messages), "final_message":approved["answer_mail"]}
     checks.append("Ровно три SMTP-доставки и изоляция тестовых разъяснений")
+
+    incoming = outsider.api("/api/cases", two)
+    original_id = incoming["timeline"][0]["mail_id"]
+    with urlopen(f"{mail_web}/api/v1/message/{original_id}/raw", timeout=4) as raw_message:
+        original = BytesParser(policy=policy.default).parse(raw_message)
+    for sender, thread, state in (
+        ("unverified@rezon.test", original["Message-ID"], "waiting"),
+        ("quality@rezon.test", "<other-case@rezon.test>", "waiting"),
+        ("quality@rezon.test", original["Message-ID"], "approved"),
+    ):
+        msg = EmailMessage()
+        msg["From"], msg["To"] = sender, "employee@rezon.test"
+        msg["Subject"] = f'Re: [РЕЗОН {incoming["id"]}] Обращение'
+        msg["In-Reply-To"] = thread
+        msg["X-Rezon-Reply"] = "final"
+        msg.set_content(FINAL)
+        with smtplib.SMTP("127.0.0.1", smtp_port, timeout=6) as transport:
+            transport.send_message(msg)
+        received = outsider.api("/api/cases")[0]
+        check(received["state"] == state, "Inbound reply must match sender and originating message")
+        check(len(received["timeline"]) == (2 if state == "approved" else 1), "Only a valid reply is stored")
+    check(outsider.api("/api/cases")[0] == received, "Inbound message is processed once")
+    learned = outsider.api("/api/ask", two)
+    check(learned["status"] == "quality" and learned["quality"]["mail_id"] == received["answer_mail"],
+          "Independent inbound SMTP reply is used as evidence")
+    checks.append("Входящее письмо без формы эксперта, автор, связь с обращением и повторный ответ")
+
     ask("Какую премию я получу за сделку?", "outside")
     checks.append("Вопрос вне корпуса")
     appointment = ask("Кто получает письмо из CRM, чтобы назначить руководителя проекта по информационной безопасности?",
@@ -299,10 +339,10 @@ def main():
     print(f"Run {directory}", flush=True)
     try:
         with ExitStack() as resources:
-            address, mailbox, key, local_model = start(resources, args, directory)
+            address, mailbox, key, local_model, smtp_port = start(resources, args, directory)
             report["local_model"] = local_model
             if args.action == "verify":
-                verify(address, mailbox, key, report)
+                verify(address, mailbox, key, report, smtp_port)
                 if args.browser or args.record:
                     browser_check(address, key, directory, report, args.record)
                 save_economy(directory, report, args.corpus)

@@ -58,7 +58,7 @@ a{color:var(--blue)}.error{color:#9b1526}.id{font-family:ui-monospace,monospace}
 </main>
 <script>
 const byId=id=>document.getElementById(id);
-const statusLabels={clarify:"Нужно уточнение",confirmed:"Подтверждено регламентом",conditional:"Зависит от условий",gap:"Часть ответа требует проверки",outside:"За рамками корпуса",quality:"Подтверждено службой качества"};
+const statusLabels={help:"Чем поможет РЕЗОН",clarify:"Нужно уточнение",confirmed:"Подтверждено регламентом",conditional:"Зависит от условий",gap:"Часть ответа требует проверки",outside:"За рамками корпуса",quality:"Подтверждено службой качества"};
 let lastQuery=null, currentCase=null;
 async function api(path, data, extra={}){
   const options=data ? {method:"POST",headers:{"Content-Type":"application/json",...extra},body:JSON.stringify(data)} : {};

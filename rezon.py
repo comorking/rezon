@@ -4,6 +4,7 @@ import argparse
 from email import policy
 from email.message import EmailMessage
 from email.parser import BytesParser
+from hashlib import sha256
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -15,6 +16,7 @@ import smtplib
 import sqlite3
 from threading import Lock
 import time
+from urllib.parse import quote, urlencode
 from urllib.request import urlopen
 
 from corpus import Corpus, DIRECTORS
@@ -32,24 +34,82 @@ class Mail:
         self.port = port
         self.web = web.rstrip("/")
 
-    def send(self, case, sender, recipient, kind, body):
-        delivery = secrets.token_hex(12)
+    def search(self, query):
+        start = 0
+        while True:
+            params = urlencode({"query": query, "start": start, "limit": 50})
+            with urlopen(self.web + "/api/v1/search?" + params, timeout=3) as response:
+                messages = json.load(response)["messages"] or []
+            yield from messages
+            if len(messages) < 50:
+                return
+            start += len(messages)
+
+    def read(self, message_id):
+        path = "/api/v1/message/" + quote(message_id, safe="") + "/raw"
+        with urlopen(self.web + path, timeout=3) as response:
+            raw = response.read(65537)
+        if len(raw) <= 65536:
+            return BytesParser(policy=policy.default).parsebytes(raw)
+        return None
+
+    def send(self, case, sender, recipient, kind, body, *, thread=None, final=False):
+        payload = json.dumps([case, sender, recipient, kind, body, thread, final], ensure_ascii=False)
+        delivery = sha256(payload.encode()).hexdigest()[:32] + "@rezon.test"
+
+        def captured():
+            return next((item["ID"] for item in self.search("message-id:" + delivery)
+                         if item.get("MessageID", "").strip("<>") == delivery), None)
+
+        if message_id := captured():
+            return message_id
         msg = EmailMessage()
         msg["From"], msg["To"] = sender, recipient
         msg["Subject"] = f"[РЕЗОН {case}] {kind}"
-        msg["Message-ID"] = f"<{delivery}@rezon.test>"
-        msg["X-Rezon-Delivery"] = delivery
+        msg["Message-ID"] = f"<{delivery}>"
+        if thread:
+            msg["In-Reply-To"] = thread
+            msg["X-Rezon-Reply"] = "final" if final else "interim"
         msg.set_content(body)
         with smtplib.SMTP("127.0.0.1", self.port, timeout=6) as smtp:
             smtp.send_message(msg)
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline:
-            with urlopen(self.web + "/api/v1/messages?limit=40", timeout=4) as result:
-                for item in json.load(result)["messages"]:
-                    if item.get("MessageID", "").strip("<>") == delivery + "@rezon.test":
-                        return item["ID"]
+            if message_id := captured():
+                return message_id
             time.sleep(0.15)
         raise Problem("SMTP принял письмо. Mailpit пока не подтвердил его получение.")
+
+    def thread(self, case):
+        original = self.read(case["timeline"][0]["mail_id"])
+        return str(original["Message-ID"]) if original is not None and original["Message-ID"] else None
+
+    def replies(self, case):
+        thread = self.thread(case)
+        if not thread:
+            return
+        seen = {step["mail_id"] for step in case["timeline"]}
+        matches = self.search(f'from:quality@rezon.test subject:"{case["id"]}"')
+        for item in reversed(list(matches)):
+            message_id = item["ID"]
+            if message_id in seen:
+                continue
+            message = self.read(message_id)
+            if message is None or message["In-Reply-To"] != thread:
+                continue
+            sender, recipient = message["From"], message["To"]
+            if (not sender or sender.defects or len(sender.addresses) != 1
+                    or sender.addresses[0].addr_spec.casefold() != "quality@rezon.test"
+                    or not recipient or recipient.defects
+                    or not any(a.addr_spec.casefold() == "employee@rezon.test" for a in recipient.addresses)):
+                continue
+            state = message["X-Rezon-Reply"]
+            body = message.get_body(preferencelist=("plain",))
+            if state not in ("interim", "final") or body is None:
+                continue
+            text = body.get_content(errors="replace").strip()
+            if 10 <= len(text) <= 3000:
+                yield message_id, state == "final", text
 
 
 class Stand:
@@ -66,9 +126,34 @@ class Stand:
         return sqlite3.connect(self.db, timeout=10)
 
     def cases(self, session):
-        with self.connect() as conn:
-            rows = conn.execute("SELECT payload FROM cases WHERE session=? ORDER BY rowid DESC", (session,)).fetchall()
-        return [json.loads(row[0]) for row in rows]
+        with self.lock:
+            with self.connect() as conn:
+                rows = conn.execute("SELECT payload, natural_key FROM cases WHERE session=? ORDER BY rowid DESC",
+                                    (session,)).fetchall()
+            cases = []
+            for payload, key in rows:
+                case = json.loads(payload)
+                try:
+                    self.receive(session, case, key)
+                except (OSError, ValueError, KeyError, TypeError):
+                    # A mailbox outage leaves this case waiting for the next poll.
+                    pass
+                cases.append(case)
+            return cases
+
+    def receive(self, session, case, key):
+        if case["state"] != "waiting":
+            return
+        for mail_id, final, text in self.mail.replies(case):
+            kind = "Финальное тестовое разъяснение" if final else "Промежуточное тестовое письмо"
+            updated = {**case, "timeline": [*case["timeline"], {"kind": kind, "mail_id": mail_id}]}
+            if final:
+                updated.update(state="approved", answer=text, answer_mail=mail_id)
+                updated["controls"] = self.engine.check_quality_scope(updated)
+            self.save(session, updated, key)
+            case.update(updated)
+            if final:
+                break
 
     def save(self, session, case, key):
         with self.connect() as conn:
@@ -127,20 +212,22 @@ class Stand:
             if not row:
                 raise Problem("Обращение в этой сессии не найдено.")
             case = json.loads(row[0])
+            self.receive(session, case, row[1])
             if case["state"] == "approved":
                 if final and case["answer"] == text.strip():
                     return case
                 raise Problem("Финальное разъяснение по этому обращению уже подтверждено.")
             if case["state"] != "waiting":
                 raise Problem("Запрос ещё не подтверждён тестовой почтой.")
+            thread = self.mail.thread(case)
+            if not thread:
+                raise Problem("Не удалось связать ответ с исходным письмом.")
             kind = "Финальное тестовое разъяснение" if final else "Промежуточное тестовое письмо"
-            mail_id = self.mail.send(case["id"], "quality@rezon.test", "employee@rezon.test", kind, text)
-            case["timeline"].append({"kind":kind, "mail_id":mail_id})
-            # Промежуточное письмо остаётся в истории обращения.
-            if final:
-                case.update(state="approved", answer=text.strip(), answer_mail=mail_id)
-                case["controls"] = self.engine.check_quality_scope(case)
-            self.save(session, case, row[1])
+            mail_id = self.mail.send(case["id"], "quality@rezon.test", "employee@rezon.test",
+                                     kind, text.strip(), thread=thread, final=final)
+            self.receive(session, case, row[1])
+            if mail_id not in {step["mail_id"] for step in case["timeline"]}:
+                raise Problem("Письмо доставлено, но ещё не принято в обращение.")
             return case
 
 

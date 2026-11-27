@@ -119,6 +119,24 @@ class Engine:
         return "letter-clarification"
 
     def answer(self, question, given_scope=None, given_purpose=None, approved=()):
+        prompt = " ".join(question.casefold().split()).rstrip(" ?.!")
+        if re.fullmatch(
+            r"что (?:ты умеешь|умеет резон)(?: и зачем ты мне)?"
+            r"|чем (?:ты можешь|может резон) помочь(?: мне)?"
+            r"|(?:зачем|для чего) (?:ты(?: мне)?(?: нужен)?|мне (?:нужен )?резон|нужен резон)"
+            r"|что такое резон|чем ты (?:мне )?полезен"
+            r"|как (?:мне )?пользоваться (?:тобой|резоном)",
+            prompt,
+        ):
+            return response(
+                "help",
+                "Я помогаю разобраться, как действовать по корпоративным регламентам. "
+                "Нахожу применимые пункты, показываю цитаты и уточняю условия, если от них зависит ответ. "
+                "Если в регламентах не хватает основания, помогу передать вопрос в службу качества.\n\n"
+                "Попробуйте: «Можно ли использовать бюджетную оценку для подачи в конкурс?»",
+                [],
+                None,
+            )
         scope, purpose = detect(question)
         if given_scope is not None:
             scope = [key for key in DIRECTORS if key in given_scope]
