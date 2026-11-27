@@ -14,19 +14,21 @@ PURPOSES = {"rfi": "Подача в RFI", "contest": "Подача в конку
 
 def detect(question):
     text = question.lower().replace("ё", "е")
+    normalized = terms(question)
     scope = []
     if re.search(r"дбрцт|цифров\w* трансформац", text):
         scope.append("dbr")
     if re.search(r"тех[\s-]*дирекц|техническ\w*\s+дирекц", text):
         scope.append("tech")
-    if re.search(r"\bиб\b|информационн\w* безопасност", text):
+    if ("диб" in normalized or "иб" in normalized
+            or ("уиб" not in normalized and re.search(r"информационн\w* безопасност", text))):
         scope.append("ib")
     purpose = None
-    if "нмц" in terms(text):
+    if "нмц" in normalized:
         purpose = "nmc"
     elif re.search(r"контрактован|для заключения договора", text):
         purpose = "contract"
-    elif re.search(r"\brfi\b|запрос\w* информаци", text):
+    elif "rfi" in normalized:
         purpose = "rfi"
     elif re.search(r"конкурс|тендер", text):
         purpose = "contest"

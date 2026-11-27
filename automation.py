@@ -158,6 +158,23 @@ def verify(address, mail_web, key, report, smtp_port):
     ask("Для чего нужна бюджетная оценка?", "clarify")
     checks.append("Вопрос о возможностях РЕЗОНа не создаёт обращение в службу качества")
 
+    from corpus import terms
+    from engine import detect
+
+    for short, full in (
+        ("РП", "руководитель проекта"), ("РСП", "руководитель сервисного проекта"),
+        ("ДИБ", "дирекция информационной безопасности"), ("УИБ", "управление информационной безопасности"),
+        ("КП", "коммерческое предложение"), ("ТКП", "технико-коммерческое предложение"),
+        ("НМЦК", "начальная максимальная цена контракта"), ("ЗНИ", "запрос на изменение"),
+        ("ИСУП", "корпоративная система управления проектами"), ("КСУП", "ИСУП"),
+        ("ПО", "программное обеспечение"), ("RFI", "Request for Information"),
+    ):
+        check(terms(short) == terms(full), f"Glossary alias: {short}")
+    for a, b in (("РП", "РСП"), ("КП", "ТКП"), ("КС-2", "КС-3"), ("УИБ", "ДИБ"), ("ПО", "по")):
+        check(terms(a) != terms(b), f"Distinct glossary terms: {a} / {b}")
+    check(detect("НМЦК ДИБ") == (["ib"], "nmc") and detect("УИБ")[0] == [], "Glossary scope")
+    checks.append("Глоссарий: сокращения, полные названия и различия близких терминов")
+
     prompt = "Можно ли использовать бюджетную оценку для подачи в конкурс?"
     clarification = ask(prompt, "clarify")
     check(clarification["missing"] == "scope", "Missing directorate")
