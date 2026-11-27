@@ -91,6 +91,33 @@ class Engine:
                              "sources":[item["id"] for item in answer["sources"]]})
         return controls
 
+    def applicable_clause(self, text, scope):
+        if (scope == ["ib"] and "crm" in text and "назнач" in text
+                and "рп" in terms(text) and "пресейл" not in text):
+            return self.corpus.items.get("ib-2.1")
+
+        if (scope != ["dbr"] or not re.search(r"гарантийн\w*\s+письм\w*", text)
+                or not re.search(r"до\s+(?:заключен|подписан)\w*\s+договор", text)
+                or "работ" not in terms(text)):
+            return None
+
+        # Признаки наличия и отсутствия проверяются до поиска похожих фрагментов.
+        letter = r"гарантийн\w*\s+письм\w*"
+        absence = (rf"(?:нет|без|отсутств\w*|не\s+(?:получ|присл|предостав)\w*)\s+"
+                   rf"(?:подписанн\w*\s+)?{letter}|"
+                   rf"{letter}\s+(?:нет|отсутств\w*|не\s+(?:получ|присл|предостав)\w*)")
+        unsigned = rf"(?:не\s+подписан\w*|неподписанн\w*)\s+{letter}|{letter}\s+не\s+подписан\w*"
+        if re.search(unsigned, text):
+            return "letter-clarification"
+        remaining = re.sub(absence, "", text)
+        absent = remaining != text
+        signed = re.search(rf"подписанн\w*\s+{letter}|{letter}\s+подписан\w*", remaining)
+        if absent and not signed:
+            return self.corpus.items.get("dbr-8.5")
+        if signed and not absent:
+            return self.corpus.items.get("dbr-8.4")
+        return "letter-clarification"
+
     def answer(self, question, given_scope=None, given_purpose=None, approved=()):
         scope, purpose = detect(question)
         if given_scope is not None:
@@ -110,13 +137,8 @@ class Engine:
         if budget and scope and set(scope) <= {"dbr", "tech"}:
             evidence = [self.corpus.clause(key, "2.4") for key in scope]
             # Совпадение текста само по себе не распространяет разъяснение на другую цель.
-            matching = [item for item in approved if item["topic"] == topic and item["scope"] == scope
-                        and item["purpose"] == purpose]
-            if matching:
-                note = matching[0]
-                return response("quality", note["answer"], scope, purpose, evidence, topic=topic,
-                                quality={"id":note["id"], "mail_id":note["answer_mail"], "test":True},
-                                rationale="Применимое финальное разъяснение службы качества имеет приоритет.")
+            note = next((item for item in approved if item["topic"] == topic and item["scope"] == scope
+                         and item["purpose"] == purpose), None)
             prior = [item for item in approved if item["topic"] == topic and item["scope"] == scope
                      and item["purpose"] != purpose]
             suffix = " Разъяснение службы качества для другой цели здесь не применяется." if prior else ""
@@ -126,13 +148,23 @@ class Engine:
                     "nmc":"Для определения НМЦ бюджетная оценка не подходит.",
                     "contract":"Для контрактования бюджетная оценка не подходит."
                 }[purpose]
-                return response("confirmed", statement + suffix, scope, purpose, evidence, topic=topic)
+                result = response("confirmed", statement + suffix, scope, purpose, evidence, topic=topic)
+                if note:
+                    result["quality_review"] = {"id":note["id"], "text":note["answer"],
+                                                "mail_id":note["answer_mail"],
+                                                "reason":"Действует регламент. Разъяснение по этой цели требует сверки."}
+                return result
             parts = []
             if "dbr" in scope:
                 parts.append("ДБРЦТ. Пункт 2.4 исключает RFI из запрета на подачу бюджетной оценки.")
             if "tech" in scope:
                 parts.append("Техдирекция. В запрете после п. 2.4 исключение для RFI не указано.")
             if len(scope) == 2 and single_file:
+                if note:
+                    return response("quality", note["answer"], scope, purpose, evidence, topic=topic,
+                                    quality={"id":note["id"], "mail_id":note["answer_mail"], "test":True},
+                                    rationale="Разъяснение относится к оформлению одного файла. "
+                                              "Требования регламентов к расчётам действуют.")
                 parts.append("Порядок подачи расчётов одним файлом требует разъяснения службы качества.")
                 return response("gap", "\n\n".join(parts), scope, purpose, evidence, topic=topic)
             return response("conditional", "\n\n".join(parts), scope, purpose, evidence, topic=topic)
@@ -140,6 +172,14 @@ class Engine:
         if re.search(r"преми[яию]|зарплат", text):
             return response("outside", "Этот вопрос выходит за рамки регламентов проектной деятельности. Уточните у руководителя.",
                             scope, purpose, topic=topic)
+        applicable = self.applicable_clause(text, scope)
+        if applicable == "letter-clarification":
+            return response("clarify", "Есть ли подписанное гарантийное письмо заказчика?",
+                            scope, purpose, missing="letter", topic=topic)
+        if applicable:
+            return response("confirmed", applicable.text, scope, purpose, [applicable],
+                            topic=topic, mode="verified-rule")
+
         candidates = self.corpus.search(question, scope)
         if candidates:
             selected, usage = model_excerpt(question, candidates)

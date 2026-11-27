@@ -191,13 +191,29 @@ def verify(address, mail_web, key, report):
     checks.append("Ровно три SMTP-доставки и изоляция тестовых разъяснений")
     ask("Какую премию я получу за сделку?", "outside")
     checks.append("Вопрос вне корпуса")
+    appointment = ask("Кто получает письмо из CRM, чтобы назначить руководителя проекта по информационной безопасности?",
+                      "confirmed")
+    check(appointment["sources"][0]["id"] == "ib-2.1", "Project appointment source")
+    for fact, status, clause in (("прислал подписанное гарантийное письмо", "confirmed", "dbr-8.4"),
+                                 ("без гарантийного письма", "confirmed", "dbr-8.5"),
+                                 ("не прислал подписанное гарантийное письмо", "confirmed", "dbr-8.5"),
+                                 ("прислал не подписанное гарантийное письмо", "clarify", None),
+                                 ("упомянул гарантийное письмо", "clarify", None)):
+        result = ask(f"ДБРЦТ. Заказчик {fact}. Что требуется для начала работ до заключения договора?", status)
+        if clause:
+            check(result["sources"][0]["id"] == clause, "Applicable guarantee-letter provision")
+        else:
+            check(result["missing"] == "letter", "Missing signed-letter condition")
+    checks.append("Назначение по CRM и применимость нормы по гарантийному письму")
     if health["model_configured"]:
-        result = client.api("/api/ask", {"question":"Кто назначает РП после уведомления из CRM в Дирекции ИБ?"})
+        result = client.api("/api/ask", {"question":"ИБ, пресейл. Можно передать клиенту официальное коммерческое "
+                                                   "предложение без разрешения пресейл-архитектора, "
+                                                   "если продаём пакетное предложение?"})
         usage = result.get("usage") or {}
         check(isinstance(usage.get("prompt_tokens"), int) and isinstance(usage.get("completion_tokens"), int),
               f"Actual model usage: {usage}")
-        check(result["status"] == "confirmed" and "Координатор" in result["text"]
-              and result["sources"][0]["id"] in {"ib-1.3", "ib-2.1"}, "Model selected an applicable Coordinator clause")
+        check(result["status"] == "confirmed" and result["sources"][0]["id"] == "ib-sales-2.3",
+              "Model selected the applicable presales exception")
         report["model_probe"] = {"status":result["status"], "mode":result.get("mode"), "usage":usage,
                                  "sources":[item["id"] for item in result["sources"]]}
         checks.append("Реальный запрос в модель и измерение токенов")

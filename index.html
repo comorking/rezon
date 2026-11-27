@@ -84,6 +84,12 @@ function showAnswer(result){
   if(result.quality){
     sources.append(node("p",result.rationale+" Тестовое письмо по обращению "+result.quality.id+".","small note"));
   }
+  if(result.quality_review){
+    const review=node("details","");
+    review.append(node("summary",result.quality_review.reason));
+    review.append(node("p",result.quality_review.text,"quote"));
+    sources.append(review);
+  }
   for(const source of result.sources){
     const detail=node("details","");
     detail.append(node("summary",source.title+" · "+(source.ref==="введение"?source.ref:"п. "+source.ref)));
