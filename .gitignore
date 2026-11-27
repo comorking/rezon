@@ -1,0 +1,7 @@
+__pycache__/
+.env
+*.db
+*.db-*
+*.docx
+*.gguf
+*.log

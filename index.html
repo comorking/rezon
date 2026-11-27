@@ -1,0 +1,132 @@
+<!doctype html>
+<!-- Comorking Lab · Консалтинг, ERP и корпоративная автоматизация · mail@comorking.pro -->
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>РЕЗОН · Коморкинг</title>
+<style>
+:root{color-scheme:light;--ink:#121b28;--quiet:#405164;--line:#c1d4df;--blue:#005c67;--pink:#9c205f}
+*{box-sizing:border-box}body{margin:0;background:#f0f7f8;color:var(--ink);font:16px/1.48 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:28px min(5vw,40px) 56px}
+.brand{display:flex;justify-content:space-between;align-items:center;font-size:.88rem;font-weight:680;color:var(--quiet)}
+header{padding:32px 28px 38px;margin:14px 0 22px;border-radius:24px;border:1px solid var(--line);
+background:linear-gradient(100deg,#e3f6f6 30%,transparent 80%),repeating-linear-gradient(98deg,#fff7 0,#fff7 3px,#badadd99 8px,#e3f5f1 16px),linear-gradient(110deg,#d5edf2,#e6b7d9)}
+h1{font-size:clamp(3rem,10vw,6rem);line-height:.86;margin:8px 0 16px;letter-spacing:-.09em}h1 span{color:var(--pink)}
+header p{margin:0;font-size:1.14rem}
+section,form.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin:0 0 16px}
+h2{font-size:1.45rem;margin:0 0 10px;line-height:1.2}p{white-space:pre-line}p:last-child{margin-bottom:0}
+textarea,input,select,button{font:inherit}textarea,input,select{background:#fff;border:1px solid #a8bdca;border-radius:8px;color:var(--ink);padding:9px}
+textarea{width:100%;resize:vertical;min-height:65px}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;background:#f1f7fa;color:var(--ink);padding:8px 14px;font-weight:640}
+button.primary{background:var(--blue);border-color:var(--blue);color:white}button:disabled{cursor:wait;opacity:.6}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}.note,summary{color:var(--quiet)}
+.context{border:0;margin:0;padding:6px 0}.context label{margin-right:10px;white-space:nowrap}.context input{accent-color:var(--blue)}
+label{display:block;font-weight:600}.context label{display:inline-block}summary{cursor:pointer;font-weight:650;margin-top:7px}
+#response{border-left:4px solid var(--blue)}#response[data-status="gap"]{border-left-color:#9a5900}#response[data-status="quality"]{border-left-color:var(--pink)}
+.result-text{font-size:1.12rem;margin:8px 0 14px}.quote{white-space:pre-wrap;border-left:2px solid var(--line);padding-left:12px;margin:6px 0 12px}
+a{color:var(--blue)}.error{color:#9b1526}.id{font-family:ui-monospace,monospace}.small{font-size:.88rem}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<div class="brand"><span>КОМОРКИНГ</span><span>Демонстрационный стенд</span></div>
+<header><h1>РЕЗОН<span>.</span></h1><p>Как действовать по корпоративным регламентам</p></header>
+<form class="panel" id="ask">
+<label for="question">Ваш вопрос</label>
+<textarea required id="question" minlength="5" maxlength="2000" placeholder="Можно ли использовать бюджетную оценку для подачи?"></textarea>
+<details id="context"><summary>Условия вопроса</summary>
+<fieldset class="context"><legend>Дирекции</legend>
+<label><input type="checkbox" name="director" value="dbr"> ДБРЦТ</label>
+<label><input type="checkbox" name="director" value="tech"> Техдирекция</label>
+<label><input type="checkbox" name="director" value="ib"> Дирекция ИБ</label>
+</fieldset>
+<label for="purpose">Цель использования</label>
+<select id="purpose"><option value="">Определить из вопроса</option><option value="rfi">Подача в RFI</option><option value="contest">Подача в конкурс</option><option value="nmc">Определение НМЦ</option><option value="contract">Контрактование</option></select>
+</details>
+<div class="row"><button type="submit" class="primary">Проверить</button><span aria-live="polite" id="progress"></span></div>
+</form>
+<section id="response" hidden aria-live="polite">
+<h2 id="status"></h2><p id="answer" class="result-text"></p><div id="sources"></div>
+<div class="row"><button id="escalate" hidden>Передать в службу качества</button></div>
+</section>
+<section id="case" hidden>
+<h2>Обращение в службу качества</h2><p id="case-status"></p><ol id="timeline"></ol><details id="controls" hidden><summary>Проверка границы разъяснения</summary><ul id="control-results"></ul></details>
+<details id="expert-panel"><summary>Ответить в роли тестового эксперта</summary>
+<form id="reply"><label for="expert">Ключ эксперта</label><input id="expert" type="password" required autocomplete="off">
+<label for="expert-answer">Текст тестового ответа</label><textarea id="expert-answer" required minlength="10" maxlength="3000"></textarea>
+<div class="row"><button type="submit" value="false">Отправить промежуточное</button><button class="primary" type="submit" value="true">Подтвердить финальное</button></div>
+</form></details></section>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const statusLabels={clarify:"Нужно уточнение",confirmed:"Подтверждено регламентом",conditional:"Зависит от условий",gap:"Часть ответа требует проверки",outside:"За рамками корпуса",quality:"Подтверждено службой качества"};
+let lastQuery=null, currentCase=null;
+async function api(path, data, extra={}){
+  const options=data ? {method:"POST",headers:{"Content-Type":"application/json",...extra},body:JSON.stringify(data)} : {};
+  const response=await fetch(path,options);
+  const result=await response.json();
+  if(!response.ok) throw new Error(result.error || "Ошибка сервера");
+  return result;
+}
+function node(tag, content, className){
+  const el=document.createElement(tag);
+  el.textContent=content;
+  if(className)el.className=className;
+  return el;
+}
+function showAnswer(result){
+  byId("response").hidden=false;
+  byId("response").dataset.status=result.status;
+  byId("status").textContent=statusLabels[result.status];
+  byId("answer").textContent=result.text;
+  byId("escalate").hidden=result.status!=="gap";
+  if(result.status==="clarify") byId("context").open=true;
+  const sources=byId("sources"); sources.replaceChildren();
+  if(result.quality){
+    sources.append(node("p",result.rationale+" Тестовое письмо по обращению "+result.quality.id+".","small note"));
+  }
+  for(const source of result.sources){
+    const detail=node("details","");
+    detail.append(node("summary",source.title+" · "+(source.ref==="введение"?source.ref:"п. "+source.ref)));
+    detail.append(node("p",source.text,"quote"));
+    sources.append(detail);
+  }
+}
+function showCase(result){
+  currentCase=result.id;
+  byId("case").hidden=false;
+  byId("case-status").textContent="№ "+result.id+" · "+(result.state==="approved"?"Тестовое разъяснение утверждено":"Ожидается финальное разъяснение");
+  byId("timeline").replaceChildren(...result.timeline.map(step=>node("li",step.kind)));
+  const controls=result.controls || [];
+  byId("controls").hidden=!controls.length;
+  byId("control-results").replaceChildren(...controls.map(check=>node(
+    "li",check.purpose+" · "+(check.uses_quality?"разъяснение применяется":"действуют пункты регламентов"))));
+  byId("expert-panel").hidden=result.state==="approved";
+}
+async function execute(button, action){
+  button.disabled=true;
+  const label=byId("progress"); label.className="note";label.textContent="Проверяем…";
+  try{await action();label.textContent="";}
+  catch(error){label.className="error";label.textContent=error.message;}
+  finally{button.disabled=false;}
+}
+byId("ask").addEventListener("submit",event=>{
+  event.preventDefault();
+  execute(event.submitter,async()=>{
+    const scope=[...document.querySelectorAll("[name=director]:checked")].map(input=>input.value);
+    const params={question:byId("question").value.trim()};
+    if(scope.length) params.scope=scope;
+    if(byId("purpose").value) params.purpose=byId("purpose").value;
+    const result=await api("/api/ask",params);
+    lastQuery=params;showAnswer(result);
+  });
+});
+byId("escalate").addEventListener("click",event=>execute(event.currentTarget,async()=>showCase(await api("/api/cases",lastQuery))));
+byId("reply").addEventListener("submit",event=>{
+  event.preventDefault();
+  execute(event.submitter,async()=>{
+    const result=await api("/api/quality",{case:currentCase,answer:byId("expert-answer").value,final:event.submitter.value==="true"},{"X-Expert-Key":byId("expert").value});
+    showCase(result); byId("expert-answer").value="";
+  });
+});
+api("/api/cases").then(items=>{if(items.length)showCase(items[0]);}).catch(error=>{byId("progress").textContent=error.message;});
+</script></body></html>
