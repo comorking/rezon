@@ -4,6 +4,8 @@ from collections import Counter
 from dataclasses import asdict, dataclass
 from math import log
 from pathlib import Path
+from hashlib import sha256
+from difflib import SequenceMatcher
 import re
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -81,6 +83,8 @@ SHORT = frozenset(key for key, _ in GLOSSARY if len(key) <= 2) | {"иб"}
 def terms(text):
     # Uppercase ПО is a term. Its lowercase spelling is normally a preposition.
     text = re.sub(r"(?<!\w)ПО(?!\w)", "софт", text).casefold().replace("ё", "е")
+    text = re.sub(r'\bзаяв(?:к(?:а|и|е|у|ой|ам|ами|ах)?|ок)\b', 'заявка', text)
+    text = re.sub(r'\bакт(?:а|у|ом|е|ы|ов|ам|ами|ах)?\b', 'акт', text)
     text = ALIASES.sub(lambda match: GLOSSARY[int(match.lastgroup[1:])][0], text)
     return frozenset(word[:5] for word in TERMS.findall(text)
                      if word not in STOP and (len(word) > 2 or word in SHORT))
@@ -123,6 +127,9 @@ class Corpus:
             for line in paragraphs(root):
                 line = line.strip()
                 match = NUMBER.match(line)
+                # A duration at the beginning of a list item is not a clause number.
+                if re.match(r"^\d+\s+(?:рабоч|календар|дн|час|месяц)", line, re.I):
+                    match = None
                 if match and lines:
                     self._add(doc, ref, lines, counts)
                     lines = []
@@ -132,7 +139,44 @@ class Corpus:
                     lines.append(line)
             if lines:
                 self._add(doc, ref, lines, counts)
+        # Section headings also describe their children; a request about team
+        # formation must retrieve the procedure, not just its short heading.
+        for key, item in self.items.items():
+            parents = item.ref.split('.')[:-1]
+            for length in range(1, len(parents) + 1):
+                parent = self.items.get(f'{item.doc}-' + '.'.join(parents[:length]))
+                if parent and len(parent.text) < 160:
+                    self.index[key] = self.index[key] | terms(parent.text)
         self.frequency = Counter(term for matches in self.index.values() for term in matches)
+        self.version = sha256("\n".join(x.id + x.text for x in self.items.values()).encode()).hexdigest()[:16]
+        self.vocabulary = {word for item in self.items.values() for word in TERMS.findall(item.text.casefold()) if len(word) >= 6}
+
+    def normalize(self, text):
+        """Conservative spelling suggestions for retrieval; never change the original question."""
+        corrections = []
+        def correct(match):
+            word = match.group(0)
+            if len(word) < 6 or word in self.vocabulary or not word.isalpha() or any(
+                    word.startswith(stem) and abs(len(word) - len(stem)) <= 3
+                    for stem in self.vocabulary if len(stem) >= 5):
+                return word
+            # Unknown names remain unknown unless there is a clearly better nearby word.
+            nearby = [(SequenceMatcher(None, word, candidate).ratio(), candidate)
+                      for candidate in self.vocabulary
+                      if candidate[0] == word[0] and abs(len(candidate) - len(word)) <= 1]
+            nearby.sort(reverse=True)
+            if nearby and nearby[0][0] >= .89 and (len(nearby) == 1 or nearby[0][0] - nearby[1][0] >= .045):
+                corrections.append({"from": word, "to": nearby[0][1]})
+                return nearby[0][1]
+            return word
+        normalized = TERMS.sub(correct, text.casefold().replace("ё", "е"))
+        return normalized, corrections
+
+    def neighbors(self, clause):
+        """Include a parent clause as context without merging directorates."""
+        parent = clause.ref.rpartition(".")[0]
+        item = self.items.get(f"{clause.doc}-{parent}") if parent else None
+        return [item] if item else []
 
     def _add(self, doc, ref, lines, counts):
         counts[ref] += 1
@@ -144,16 +188,33 @@ class Corpus:
     def clause(self, doc, ref):
         return self.items[f"{doc}-{ref}"]
 
-    def search(self, question, directors, limit=5):
+    def search(self, question, directors, limit=8):
         query = terms(question) - terms("ДБРЦТ Техническая дирекция Техдирекция ИБ")
         ranked = []
         for key, item in self.items.items():
             if directors and item.doc.split("-")[0] not in directors:
                 continue
             hit = query & self.index[key]
-            if len(hit) < 2:
+            if not hit:
+                continue
+            if 'пресейл' in question.casefold() and item.doc == 'ib':
                 continue
             weight = sum(log((1 + len(self.items)) / (1 + self.frequency[t])) for t in hit)
             score = weight * len(hit) / max(3, len(query))
+            if len(item.text) < 70:
+                score *= .35
             ranked.append((score, item))
-        return [item for _, item in sorted(ranked, key=lambda entry: entry[0], reverse=True)[:limit]]
+        ordered = sorted(ranked, key=lambda entry: entry[0], reverse=True)
+        # Reserve evidence for every requested direction, rather than letting one
+        # document dominate a complex-project query.
+        picked = []
+        for director in directors or []:
+            match = next((item for _, item in ordered if item.doc.split('-')[0] == director), None)
+            if match and match not in picked:
+                picked.append(match)
+        for _, item in ordered:
+            if item not in picked:
+                picked.append(item)
+            if len(picked) >= limit:
+                break
+        return picked[:limit]
