@@ -428,6 +428,8 @@ class Handler(BaseHTTPRequestHandler):
         if asset:
             path = ROOT / 'static' / asset[1]
             media = {'.mjs': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.svg': 'image/svg+xml'}
+            if re.fullmatch(r'demo-[a-f0-9]{24}\.mp4', asset[1]) and path.is_file():
+                return self.send_payload(path.read_bytes(), 'video/mp4')
             if path.suffix in media and path.is_file():
                 return self.send_payload(path.read_bytes(), media[path.suffix])
             return self.send_json({'error': 'Страница не найдена.'}, session, 404)

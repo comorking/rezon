@@ -38,19 +38,34 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
 <script type="module" src="/static/wordmark-motion.mjs"></script>
 </head><body>
 <div class="wave-field" aria-hidden="true"></div>
-<nav><img class="brand-logo" src="/static/comorking.svg" alt="Коморкинг"><a class="beta" href="/beta">Попробовать Beta ↗</a><img class="brand-logo" src="/static/softline.svg" alt="Softline"></nav>
+<nav class="site-nav">
+  <a class="brand-link brand-comorking" href="https://comorking.pro/" target="_blank" rel="noopener noreferrer"><img class="brand-logo" src="/static/comorking.svg" alt="Коморкинг Консалтинг"></a>
+  <a class="beta" href="/beta">Попробовать Beta ↗</a>
+  <a class="brand-link brand-softline" href="https://softline.ru/" target="_blank" rel="noopener noreferrer"><img class="brand-logo" src="/static/softline.svg" alt="Softline"></a>
+</nav>
 <main><header class="intro"><h1>РЕЗОН</h1><p class="descriptor">От регламента <strong>к действию</strong></p><div class="notice"></div></header>
 <form id="ask" class="composer"><label for="question" class="speaker">ВАША СИТУАЦИЯ</label>
 <textarea id="question" required minlength="1" maxlength="2000" rows="2" placeholder="Что вы хотите выяснить или сделать?" aria-describedby="hint"></textarea>
 <button id="cube-invite" class="cube-invite" type="button" aria-label="Начать ввод вопроса">
   <img src="/static/assets/cube-invite.webp" width="48" height="48" alt="">
 </button>
+<div id="beta-input-tools" class="beta-input-tools" hidden>
+  <button id="beta-voice" type="button" class="inline" aria-label="Микрофон: записать голосовую заметку">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="2" width="6" height="10" rx="3"/><path d="M4 9v1a6 6 0 0 0 12 0V9M10 16v3"/></svg>Микрофон
+  </button>
+  <button id="beta-attach" type="button" class="inline">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M14 6l-6 6a2 2 0 0 1-3-3l7-7a3 3 0 0 1 4 4l-8 8a4 4 0 0 1-6-6l7-7" transform="translate(1 2)"/></svg>Добавить файл
+  </button>
+  <input id="beta-file" type="file" accept=".txt,.md,.csv,.json" hidden>
+  <div class="beta-capture" id="beta-capture" hidden aria-live="polite"></div>
+</div>
 <div class="composer-bottom"><span id="hint" class="keys">Enter — отправить · Shift+Enter — новая строка</span><button class="send" type="submit">Спросить ↗</button></div></form>
 <div id="waiting" class="waiting" role="status" hidden><span id="agent-thinking" hidden></span><span class="prism" aria-hidden="true"></span><span id="waiting-text">Проверяю вопрос по источникам.</span></div>
 <nav id="beta-shortcuts" class="beta-shortcuts" aria-label="Возможности Beta" hidden>
   <button class="inline" type="button" data-beta-target="personal-list">Подборка</button>
   <button class="inline" type="button" data-beta-target="proposal-text">Улучшения</button>
   <button class="inline" type="button" data-beta-target="beta-contribution">Мой РЕЗОН</button>
+  <button class="inline" type="button" data-beta-target="beta-roadmap">Интеграции</button>
 </nav>
 <div id="conversation" class="conversation" role="log" aria-label="Диалог" tabindex="0"></div>
 <div class="preview" id="preview" aria-live="polite" hidden></div><div id="notice" class="notice" role="status"></div>
@@ -71,9 +86,26 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
       <p class="notice">За уникальное сохранённое решение — 1 балл, за уникальное предложение — 2. Учитываются действия в этой сессии.</p>
       <a id="policy-link" href="/beta#contribution-policy">Положение об улучшениях и признании вклада ↗</a>
     </div>
-    <div class="beta-roadmap">
-      <strong>В следующих версиях</strong>
-      <p>Рассмотрение предложений с уведомлениями, напоминания по решениям и подключение рабочих систем.</p>
+    <div id="beta-roadmap" class="beta-roadmap" tabindex="-1">
+      <h2>Что можно подключить</h2>
+      <dl class="beta-feature-list">
+        <div><dt>Календарь <span>Доступно</span></dt><dd>Из сохранённого решения можно скачать напоминание .ics и открыть его в календаре.</dd></div>
+        <div><dt>База знаний <span>Доступно</span></dt><dd>Скачайте ответ с источниками в Markdown или скопируйте его для переноса в рабочую базу.</dd></div>
+        <div><dt>Рассмотрение улучшений <span>В плане</span></dt><dd>Назначить ответственного, показать ход рассмотрения и сообщить автору решение.</dd></div>
+        <div><dt>1С, Confluence и рабочая почта <span>В плане</span></dt><dd>Подключение по правам сотрудника. Для отправки или изменения данных потребуется подтверждение.</dd></div>
+      </dl>
+      <div id="beta-plugins" class="beta-plugins">
+        <h3>Каталог коннекторов</h3>
+        <p>Попробуйте на синтетических данных, какой пакет получит рабочая система.</p>
+        <label for="plugin-type">Куда передать результат</label>
+        <select id="plugin-type">
+          <option value="confluence">Confluence · статья базы знаний</option>
+          <option value="1c-docflow">1С:Документооборот · карточка согласования</option>
+          <option value="erp">ERP · задача по рабочему отклонению</option>
+          <option value="aviation">Авиация · передача смены в техобслуживании</option>
+        </select>
+        <button id="plugin-export" type="button" class="inline">Скачать пример пакета</button>
+      </div>
     </div>
     <p class="notice">SYNTHETIC · Данные сохраняются на сервере в пределах сессии этого браузера.</p>
   </details>
@@ -82,25 +114,25 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
   <header>
     <p class="policy-kicker">SYNTHETIC · Проект положения</p>
     <h2>Улучшения и признание вклада</h2>
-    <p>Ценим тех, кто делает рабочие правила понятнее, сохраняет опыт команды и помогает коллегам принимать обоснованные решения.</p>
+    <p>Если вы сделали рабочий процесс понятнее или передали опыт, который помог коллегам, этот вклад должен быть виден. У каждой идеи есть автор, ответственный и следующий шаг.</p>
   </header>
   <section>
     <h3>01 <span>Как внести предложение</span></h3>
-    <p>Опишите рабочую ситуацию, что в ней мешает и какой шаг можно улучшить. По возможности приложите пример и укажите пункт регламента. В «Моём РЕЗОНе» предложение сохраняется со статусом «На рассмотрении».</p>
+    <p>Расскажите, что мешает работе и как это исправить. Достаточно короткого примера. Служба качества назначает ответственного в течение двух рабочих дней. В течение десяти рабочих дней автор получает первый содержательный ответ: пробуем, просим уточнить или объясняем, почему пока откладываем идею.</p>
   </section>
   <section>
     <h3>02 <span>Как оценивается вклад</span></h3>
-    <p>Личный балл отражает активность в этой сессии. При рассмотрении люди оценивают пользу для коллег, качество обоснования, возможность внедрения и вклад в сохранение знаний. Повторы не увеличивают балл. Решение о признании принимают ответственные за процесс и служба качества.</p>
+    <p>Смотрим, помогла ли идея коллегам сэкономить время, избежать повторной ошибки или принять решение увереннее. При запуске пилота зовём автора к обсуждению и отмечаем его вклад в итогах. Если идею откладываем, объясняем причину и называем условие, при котором вернёмся к ней.</p>
   </section>
   <section>
     <h3>03 <span>Как отмечаем полезные улучшения</span></h3>
-    <p>Форму признания выбирают по результатам рассмотрения: благодарность команды, корпоративный подарок, мерч или премия при отдельном согласовании. Публичное признание требует согласия участника. Баллы сами по себе не дают права на вознаграждение.</p>
+    <p>За внедрённое улучшение автор получает благодарность от команды. Каждый квартал служба качества и руководители процессов отмечают самые полезные идеи. Авторам предлагают корпоративный подарок или мерч. За существенный измеримый эффект руководитель выдвигает автора на премию.</p>
   </section>
   <section class="policy-distinction">
     <h3>04 <span>Хранитель традиций, знаний и бесценного опыта и принятия решений</span></h3>
-    <p>Это звание для человека, который сохранил и передал значимый опыт команды, показал основания для сложных решений и помог коллегам применять эти знания в работе.</p>
+    <p>Каждый квартал команда может присудить это звание человеку, чей опыт стал опорой для других. Коллеги выдвигают кандидата с конкретным примером. На встрече команды победителю вручают знак признания и, с его согласия, публикуют историю о том, чему у него научились.</p>
   </section>
-  <p class="policy-note">Демонстрационный документ вымышленной компании. В Beta работают личный балл, сохранение решений и приём предложений. Рассмотрение и награждение описаны как будущий процесс.</p>
+  <p class="policy-note">Это положение вымышленной компании. В Beta можно отправить предложение и увидеть личный вклад. Назначение ответственных и награждение описаны для будущего пилота.</p>
 </article>
 <details class="expert" hidden><summary>Тестовый эксперт · почтовый сценарий</summary><p>Для проверки используется тестовая почта. Требуется ключ эксперта.</p>
 <form id="expert"><label>Ключ эксперта<input id="expert-key" type="password" required autocomplete="off"></label><label>Разъяснение<textarea id="expert-text" required minlength="10" maxlength="3000"></textarea></label><button class="inline" name="kind" value="interim">Отправить промежуточное</button> · <button class="inline" name="kind" value="final">Отправить финальное</button></form></details>
@@ -108,7 +140,7 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
 <script>
 const $=id=>document.getElementById(id), betaMode=location.pathname==='/beta', storageKey=betaMode?'rezon-beta-draft-v1':'rezon-draft-v2';
 if(location.hash==='#expert')document.querySelector('.expert').hidden=false;
-if(betaMode){document.title='РЕЗОН Beta · SYNTHETIC';document.querySelector('.intro .notice').textContent='SYNTHETIC · Вымышленная компания. Отдельная база знаний и отдельные диалоги.';document.querySelector('.beta').textContent='Конкурсный РЕЗОН ↗';document.querySelector('.beta').href='/';$('beta-tools').hidden=false}
+if(betaMode){document.body.dataset.beta='true';document.title='РЕЗОН Beta · SYNTHETIC';document.querySelector('.intro .notice').textContent='Beta · Синтетическая демонстрационная среда';document.querySelector('.beta').textContent='Конкурсный РЕЗОН ↗';document.querySelector('.beta').href='/';$('beta-tools').hidden=false}
 let conversation=null, revision=null, busy=false, currentCase=null, previewTimer=null, previewController=null, previewVersion=0, ready=false;
 const labels={confirmed:'Основание найдено',conditional:'Ответ зависит от условий',clarify:'Уточним один момент',gap:'Есть неустановленная часть',outside:'За пределами этих регламентов',help:'О РЕЗОН',quality:'Разъяснение службы качества',conflict:'Нужно разобрать расхождение',unavailable:'Проверка не завершена'};
 function el(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
@@ -120,12 +152,49 @@ async function loadPersonal(){
   if(!betaMode)return;
   const items=await api('/api/personal');
   const entries=items.map(item=>{
-    if(item.kind!=='solution')return el('p','Предложение: '+item.text+' · '+item.state);
+    if(item.kind!=='solution'){
+      const entry=el('div',null,'saved-proposal');
+      entry.append(el('p','Предложение: '+item.text+' · '+item.state));
+      entry.append(inline('Выгрузить на рассмотрение',async()=>{
+        const {download}=await import('/static/beta-export.mjs');
+        const proposal={synthetic:true,type:'improvement-proposal',id:item.id,text:item.text,state:item.state,created_at:new Date(item.created*1000).toISOString()};
+        download('rezon-proposal-'+item.id+'.json',JSON.stringify(proposal,null,2)+'\n','application/json;charset=utf-8');
+      }));
+      return entry;
+    }
     const entry=el('details',null,'saved-solution');
     entry.append(el('summary',item.question),el('p',item.answer?.text,'answer'));
     for(const source of item.answer?.sources||[]){
       entry.append(el('p',source.title+' · '+source.ref,'notice'));
     }
+    const tools=el('div',null,'saved-tools');
+    tools.append(inline('Скопировать',async()=>{
+      try{
+        const {solutionText}=await import('/static/beta-export.mjs');
+        await navigator.clipboard.writeText(solutionText(item));
+        notice('Ответ и ссылки скопированы.');
+      }catch{notice('Буфер обмена недоступен. Можно скачать Markdown.',true)}
+    }),inline('Скачать Markdown',async()=>{
+      const {download,solutionText}=await import('/static/beta-export.mjs');
+      download('rezon-'+item.id+'.md',solutionText(item),'text/markdown;charset=utf-8');
+    }));
+    const reminder=el('form',null,'saved-reminder');
+    const label=el('label','Напомнить в календаре');
+    const date=el('input');
+    date.type='datetime-local';date.required=true;
+    label.append(date);
+    const submit=el('button','Скачать .ics','inline');
+    submit.type='submit';
+    reminder.append(label,submit);
+    reminder.onsubmit=async event=>{
+      event.preventDefault();
+      try{
+        const {calendarFile,download}=await import('/static/beta-export.mjs');
+        download('rezon-'+item.id+'.ics',calendarFile(item,new Date(date.value)),'text/calendar;charset=utf-8');
+        notice('Откройте файл .ics в календаре, чтобы добавить напоминание.');
+      }catch(error){notice(error.message,true)}
+    };
+    entry.append(tools,reminder);
     return entry;
   });
   $('personal-list').replaceChildren(...(entries.length?entries:[el('p','Здесь появятся сохранённые ответы и предложения.','notice')]));
@@ -193,6 +262,7 @@ $('save').onclick=()=>{const saved=draft();notice(saved?'Черновик сох
 $('proposal').onsubmit=async e=>{e.preventDefault();try{await api('/api/personal',{kind:'proposal',text:$('proposal-text').value});$('proposal-text').value='';await loadPersonal();notice('Предложение сохранено со статусом «На рассмотрении».')}catch(error){notice(error.message,true)}};
 if(betaMode){
   $('beta-shortcuts').hidden=false;
+  import('/static/beta-input.mjs').then(module=>module.enableTools({input:$('question'),notice})).catch(()=>notice('Инструменты Beta временно недоступны.',true));
   $('beta-shortcuts').addEventListener('click',event=>{
     const button=event.target.closest('[data-beta-target]');
     if(!button)return;
