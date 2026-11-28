@@ -47,11 +47,61 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
 </button>
 <div class="composer-bottom"><span id="hint" class="keys">Enter — отправить · Shift+Enter — новая строка</span><button class="send" type="submit">Спросить ↗</button></div></form>
 <div id="waiting" class="waiting" role="status" hidden><span id="agent-thinking" hidden></span><span class="prism" aria-hidden="true"></span><span id="waiting-text">Проверяю вопрос по источникам.</span></div>
+<nav id="beta-shortcuts" class="beta-shortcuts" aria-label="Возможности Beta" hidden>
+  <button class="inline" type="button" data-beta-target="personal-list">Подборка</button>
+  <button class="inline" type="button" data-beta-target="proposal-text">Улучшения</button>
+  <button class="inline" type="button" data-beta-target="beta-contribution">Мой РЕЗОН</button>
+</nav>
 <div id="conversation" class="conversation" role="log" aria-label="Диалог" tabindex="0"></div>
 <div class="preview" id="preview" aria-live="polite" hidden></div><div id="notice" class="notice" role="status"></div>
 <div class="toolbar"><button type="button" id="fresh">Новый вопрос</button><button type="button" id="save">Отложить и сохранить</button><button type="button" id="motion">Остановить движение</button></div>
 <details id="ticket" hidden><summary id="ticket-label">Обращение в службу качества</summary><div id="ticket-body"></div></details>
-<section id="beta-tools" hidden><details><summary>Моя подборка и предложения</summary><div id="personal-list"></div><form id="proposal"><label for="proposal-text">Что улучшить в процессе?</label><textarea id="proposal-text" minlength="10" maxlength="2000" required placeholder="Опишите проблему и предложенное изменение"></textarea><button class="inline" type="submit">Передать на рассмотрение</button></form><p class="notice">SYNTHETIC · Данные сохраняются на сервере в пределах сессии этого браузера. Это не персональная учётная запись.</p></details></section>
+<section id="beta-tools" hidden>
+  <details><summary>Мой РЕЗОН</summary>
+    <div id="personal-list" tabindex="-1"></div>
+    <form id="proposal">
+      <label for="proposal-text">Что улучшить в процессе?</label>
+      <textarea id="proposal-text" minlength="10" maxlength="2000" required placeholder="Опишите проблему и предложенное изменение"></textarea>
+      <button class="inline" type="submit">Передать на рассмотрение</button>
+    </form>
+    <div id="beta-contribution" class="beta-contribution" tabindex="-1">
+      <h2>Личный вклад</h2>
+      <p id="contribution-score" class="contribution-score">0 баллов</p>
+      <p id="contribution-breakdown">Решений: 0 · Предложений: 0</p>
+      <p class="notice">За уникальное сохранённое решение — 1 балл, за уникальное предложение — 2. Учитываются действия в этой сессии.</p>
+      <a id="policy-link" href="/beta#contribution-policy">Положение об улучшениях и признании вклада ↗</a>
+    </div>
+    <div class="beta-roadmap">
+      <strong>В следующих версиях</strong>
+      <p>Рассмотрение предложений с уведомлениями, напоминания по решениям и подключение рабочих систем.</p>
+    </div>
+    <p class="notice">SYNTHETIC · Данные сохраняются на сервере в пределах сессии этого браузера.</p>
+  </details>
+</section>
+<article id="contribution-policy" class="contribution-policy" tabindex="-1" hidden>
+  <header>
+    <p class="policy-kicker">SYNTHETIC · Проект положения</p>
+    <h2>Улучшения и признание вклада</h2>
+    <p>Ценим тех, кто делает рабочие правила понятнее, сохраняет опыт команды и помогает коллегам принимать обоснованные решения.</p>
+  </header>
+  <section>
+    <h3>01 <span>Как внести предложение</span></h3>
+    <p>Опишите рабочую ситуацию, что в ней мешает и какой шаг можно улучшить. По возможности приложите пример и укажите пункт регламента. В «Моём РЕЗОНе» предложение сохраняется со статусом «На рассмотрении».</p>
+  </section>
+  <section>
+    <h3>02 <span>Как оценивается вклад</span></h3>
+    <p>Личный балл отражает активность в этой сессии. При рассмотрении люди оценивают пользу для коллег, качество обоснования, возможность внедрения и вклад в сохранение знаний. Повторы не увеличивают балл. Решение о признании принимают ответственные за процесс и служба качества.</p>
+  </section>
+  <section>
+    <h3>03 <span>Как отмечаем полезные улучшения</span></h3>
+    <p>Форму признания выбирают по результатам рассмотрения: благодарность команды, корпоративный подарок, мерч или премия при отдельном согласовании. Публичное признание требует согласия участника. Баллы сами по себе не дают права на вознаграждение.</p>
+  </section>
+  <section class="policy-distinction">
+    <h3>04 <span>Хранитель традиций, знаний и бесценного опыта и принятия решений</span></h3>
+    <p>Это звание для человека, который сохранил и передал значимый опыт команды, показал основания для сложных решений и помог коллегам применять эти знания в работе.</p>
+  </section>
+  <p class="policy-note">Демонстрационный документ вымышленной компании. В Beta работают личный балл, сохранение решений и приём предложений. Рассмотрение и награждение описаны как будущий процесс.</p>
+</article>
 <details class="expert" hidden><summary>Тестовый эксперт · почтовый сценарий</summary><p>Для проверки используется тестовая почта. Требуется ключ эксперта.</p>
 <form id="expert"><label>Ключ эксперта<input id="expert-key" type="password" required autocomplete="off"></label><label>Разъяснение<textarea id="expert-text" required minlength="10" maxlength="3000"></textarea></label><button class="inline" name="kind" value="interim">Отправить промежуточное</button> · <button class="inline" name="kind" value="final">Отправить финальное</button></form></details>
 <footer>MVP+ · Контрольная сборка · Источники и условия проверяются перед выводом.<br>КОМОРКИНГ / LAB</footer></main>
@@ -66,21 +116,56 @@ function draft(){try{localStorage.setItem(storageKey,JSON.stringify({text:$('que
 function grow(){const n=$('question');n.style.height='auto';n.style.height=Math.min(n.scrollHeight,Math.min(innerHeight*.38,300))+'px'}
 function notice(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error)}
 async function api(path,data,headers={},signal){if(betaMode)path=path.replace('/api/','/api/beta/');const r=await fetch(path,{method:data?'POST':'GET',headers:data?{'Content-Type':'application/json',...headers}:headers,body:data?JSON.stringify(data):undefined,signal:signal||AbortSignal.timeout(180000)});const j=await r.json();if(!r.ok){const error=Error(j.error||'Проверка недоступна');error.dialog=j.dialog;throw error}return j}
-async function loadPersonal(){if(!betaMode)return;const items=await api('/api/personal');$('personal-list').replaceChildren(...items.map(x=>el('p',x.kind==='solution'?'Сохранено: '+x.question:'Предложение: '+x.text+' · '+x.state)))}
+async function loadPersonal(){
+  if(!betaMode)return;
+  const items=await api('/api/personal');
+  const entries=items.map(item=>{
+    if(item.kind!=='solution')return el('p','Предложение: '+item.text+' · '+item.state);
+    const entry=el('details',null,'saved-solution');
+    entry.append(el('summary',item.question),el('p',item.answer?.text,'answer'));
+    for(const source of item.answer?.sources||[]){
+      entry.append(el('p',source.title+' · '+source.ref,'notice'));
+    }
+    return entry;
+  });
+  $('personal-list').replaceChildren(...(entries.length?entries:[el('p','Здесь появятся сохранённые ответы и предложения.','notice')]));
+  const distinct=(kind,key)=>new Set(items.filter(item=>item.kind===kind)
+    .map(item=>String(item[key]||'').trim().toLocaleLowerCase('ru-RU').replace(/\s+/g,' '))
+    .filter(Boolean)).size;
+  const solutions=distinct('solution','question');
+  const proposals=distinct('proposal','text');
+  const score=solutions+proposals*2;
+  const scoreLabels={one:'балл',few:'балла',many:'баллов',other:'баллов'};
+  $('contribution-score').textContent=score+' '+scoreLabels[new Intl.PluralRules('ru-RU').select(score)];
+  $('contribution-breakdown').textContent='Решений: '+solutions+' · Предложений: '+proposals;
+}
 function turn(role,text){const n=el('article',null,'turn '+role);n.append(el('span',role==='user'?'ВЫ':'РЕЗОН','speaker'));n.append(el('p',text,'answer'));$('conversation').append(n);return n}
 function inline(text,action){const n=el('button',text,'inline');n.type='button';n.onclick=()=>{if(!busy)action()};return n}
 function showCase(c){currentCase=c.id;$('ticket').hidden=false;$('ticket-label').textContent='Обращение № '+c.id+' · '+(c.state==='approved'?'получено финальное разъяснение':'ожидается разъяснение');$('ticket-body').replaceChildren(...c.timeline.map(x=>el('p',x.kind)));if(c.answer)$('ticket-body').append(el('p',c.answer))}
-function render(result,existing){const n=existing||turn('assistant',result.text);n.dataset.status=result.status;n.insertBefore(el('div',labels[result.status]||result.status,'status'),n.querySelector('.answer'));const boundConversation=result.conversation,boundRevision=result.revision;const active=()=>{if(boundConversation!==conversation||boundRevision!==revision){notice('Это действие относится к прежнему ответу. Используйте последнее уточнение.');return false}return true};
- if(Number.isFinite(result.duration_ms)){n.append(el('p','Ответ сформирован за '+(result.duration_ms/1000).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1})+' с.','notice'))}
+function render(result,existing){
+ const n=existing||turn('assistant',result.text);
+ n.dataset.status=result.status;
+ const answer=n.querySelector('.answer');
+ const header=el('div',null,'answer-header');
+ header.append(n.querySelector('.speaker'),el('span',labels[result.status]||result.status,'status'));
+ if(Number.isFinite(result.duration_ms)){
+   const seconds=(result.duration_ms/1000).toLocaleString('ru-RU',{minimumFractionDigits:1,maximumFractionDigits:1});
+   header.append(el('span',seconds+' с','answer-time'));
+ }
+ n.insertBefore(header,answer);
+ const actions=el('div',null,'answer-actions');
+ const boundConversation=result.conversation,boundRevision=result.revision;const active=()=>{if(boundConversation!==conversation||boundRevision!==revision){notice('Это действие относится к прежнему ответу. Используйте последнее уточнение.');return false}return true};
  const q=result.clarification;
  if(q&&Array.isArray(q.options)&&q.options.length){const p=n.querySelector('.answer');p.append(document.createTextNode(' Можно ответить: '));q.options.forEach((word,i)=>{if(i)p.append(document.createTextNode(' / '));p.append(inline(word,()=>{if(active())send(word)}))});p.append(document.createTextNode(' — или своими словами.'))}
  if(result.corrections?.length)n.append(el('p','Для поиска предположено: '+result.corrections.map(x=>x.from+' → '+x.to).join('; ')+'. Исходный вопрос сохранён.','notice'));
  const sources=el('div',null,'sources');for(const s of result.sources||[]){const d=el('details');d.append(el('summary',s.title+' · '+s.ref));d.append(el('div',s.text,'quote'));sources.append(d)}n.append(sources);
  if(result.trace?.length){const d=el('details',null,'trace');d.append(el('summary','Почему такой ответ'));const list=el('ol');for(const x of result.trace)list.append(el('li',x.label+': '+x.detail));d.append(list);n.append(d)}
- if(!['unavailable','feedback-recorded','feedback-detail'].includes(result.mode||result.status)&&!result.mode?.startsWith('feedback-')){const p=el('p',null,'notice');p.append(inline('Ответ неточный',()=>{if(active())send('Ответ неточный')}));n.append(p)}
- if(['gap','conflict','clarify'].includes(result.status)){const p=el('p',null,'notice');p.append(document.createTextNode('Можно '),inline('подключить службу качества',async()=>{if(!active())return;try{showCase(await api('/api/cases',{conversation:boundConversation,revision:boundRevision}));notice('Обращение доставлено в тестовую почту. Диалог остаётся доступным.')}catch(e){notice(e.message,true)}}));n.append(p)}
- if(betaMode&&!['unavailable','clarify'].includes(result.status)){const p=el('p',null,'notice');p.append(inline('Сохранить решение',async()=>{if(!active())return;try{await api('/api/personal',{kind:'solution',conversation:boundConversation,revision:boundRevision});await loadPersonal();notice('Решение сохранено вместе с источниками и версией корпуса.')}catch(e){notice(e.message,true)}}));n.append(p)}
+ if(result.status!=='unavailable'&&!result.mode?.startsWith('feedback-'))actions.append(inline('Ответ неточный',()=>{if(active())send('Ответ неточный')}));
+ if(['gap','conflict','clarify'].includes(result.status))actions.append(inline('подключить службу качества',async()=>{if(!active())return;try{showCase(await api('/api/cases',{conversation:boundConversation,revision:boundRevision}));notice('Обращение доставлено в тестовую почту. Диалог остаётся доступным.')}catch(e){notice(e.message,true)}}));
+ if(betaMode&&!['unavailable','clarify'].includes(result.status))actions.append(inline('Сохранить решение',async()=>{if(!active())return;try{await api('/api/personal',{kind:'solution',conversation:boundConversation,revision:boundRevision});await loadPersonal();notice('Решение сохранено вместе с источниками и версией корпуса.')}catch(e){notice(e.message,true)}}));
+ n.append(actions);
  if(result.case)showCase(result.case);if(result.escalation_error)notice(result.escalation_error,true);
+ return n;
 }
 async function send(chosen){if(busy)return;if(!ready){notice('Восстанавливаем сессию. Через несколько секунд можно отправить вопрос.');return}const text=(chosen||$('question').value).trim();if(!text.length){notice('Введите вопрос или сокращение.');return}if(text.length>2000)return;
  busy=true;previewVersion++;clearTimeout(previewTimer);previewController?.abort();$('preview').textContent='';$('waiting').hidden=false;$('waiting-text').textContent='Проверяю вопрос по источникам.';$('ask').querySelector('.send').disabled=true;notice('');
@@ -106,7 +191,30 @@ $('question').addEventListener('input',()=>{grow();draft();previewVersion++;cons
 $('fresh').onclick=()=>{if(busy)return;conversation=null;revision=null;currentCase=null;previewVersion++;clearTimeout(previewTimer);previewController?.abort();$('conversation').replaceChildren();$('question').value='';$('preview').textContent='';$('ticket').hidden=true;notice('Начат новый вопрос. Предыдущий диалог хранится в этой сессии.');draft();grow()};
 $('save').onclick=()=>{const saved=draft();notice(saved?'Черновик сохранён в этом браузере. Ответы диалога сохраняются на сервере в вашей сессии.':'Браузер не разрешил сохранить черновик. Скопируйте текст перед закрытием.',!saved)};
 $('proposal').onsubmit=async e=>{e.preventDefault();try{await api('/api/personal',{kind:'proposal',text:$('proposal-text').value});$('proposal-text').value='';await loadPersonal();notice('Предложение сохранено со статусом «На рассмотрении».')}catch(error){notice(error.message,true)}};
-if(betaMode)loadPersonal().catch(error=>notice(error.message,true));
+if(betaMode){
+  $('beta-shortcuts').hidden=false;
+  $('beta-shortcuts').addEventListener('click',event=>{
+    const button=event.target.closest('[data-beta-target]');
+    if(!button)return;
+    $('beta-tools').querySelector('details').open=true;
+    const target=$(button.dataset.betaTarget);
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  });
+  const showPolicy=()=>{
+    const policy=$('contribution-policy');
+    policy.hidden=false;
+    policy.focus({preventScroll:true});
+    policy.scrollIntoView({block:'start'});
+  };
+  $('policy-link').addEventListener('click',event=>{
+    event.preventDefault();
+    if(location.hash!=='#contribution-policy')history.pushState(null,'','#contribution-policy');
+    showPolicy();
+  });
+  if(location.hash==='#contribution-policy')showPolicy();
+  loadPersonal().catch(error=>notice(error.message,true));
+}
 $('motion').onclick=()=>{const stop=document.body.dataset.still!=='true';document.body.dataset.still=stop;document.querySelectorAll('.spectrum,.prism').forEach(n=>n.style.animationPlayState=stop?'paused':'running');$('motion').textContent=stop?'Включить движение':'Остановить движение'};
 $('expert').onsubmit=async e=>{e.preventDefault();if(!currentCase){notice('Сначала передайте вопрос в тестовую почту.');return}const button=e.submitter;button.disabled=true;try{showCase(await api('/api/quality',{case:currentCase,answer:$('expert-text').value,final:button.value==='final'},{'X-Expert-Key':$('expert-key').value}));$('expert-text').value='';$('expert-key').value=''}catch(error){notice(error.message,true)}finally{button.disabled=false}};
 (async()=>{try{let local=null;try{local=JSON.parse(localStorage.getItem(storageKey)||'null');if(local&&Date.now()-local.time>=7*86400000)local=null}catch{}const d=await api('/api/dialog');if(d&&!(local&&local.conversation===null)){conversation=d.id;revision=d.revision;for(const x of d.turns)turn(x.role,x.content);if(d.answer){const last=$('conversation').lastElementChild;if(last)render(d.answer,last)}const cases=await api('/api/cases');const ticket=cases.find(x=>x.id===d.case);if(ticket)showCase(ticket)}else if(d){const p=el('p',null,'notice');p.append(inline('Вернуться к предыдущему диалогу',()=>{try{localStorage.removeItem(storageKey)}catch{}location.reload()}));$('conversation').append(p)}if(local&&(!local.conversation||local.conversation===conversation))$('question').value=local.text||'';grow()}catch(e){notice('Не удалось восстановить серверный диалог: '+e.message,true)}finally{ready=true}})();
