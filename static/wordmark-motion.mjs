@@ -72,14 +72,31 @@ function draw(time) {
 }
 
 function wake(){if(!frame)frame=requestAnimationFrame(draw)}
-window.addEventListener('pointermove',event=>{
-  if(!enabled() || event.pointerType!=='mouse')return;
+function movePointer(event){
+  if(!enabled())return;
   const box=svg.getBoundingClientRect();
   pointer.x=(event.clientX-box.left)*view[0]/box.width;
   pointer.y=(event.clientY-box.top)*view[1]/box.height;
   pointer.target=event.clientX>=box.left-75&&event.clientX<=box.right+75&&event.clientY>=box.top-75&&event.clientY<=box.bottom+75?1:0;
   wake();
+}
+window.addEventListener('pointermove',event=>{
+  if(event.pointerType==='mouse')movePointer(event);
 },{passive:true});
+svg.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='mouse'||!enabled())return;
+  movePointer(event);
+  scrollDirection=pointer.x<view[0]/2?1:-1;
+  impulseAt=performance.now();
+},{passive:true});
+svg.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'&&event.buttons)movePointer(event);
+},{passive:true});
+function releaseTouch(event){
+  if(event.pointerType!=='mouse'){pointer.target=0;wake()}
+}
+window.addEventListener('pointerup',releaseTouch,{passive:true});
+window.addEventListener('pointercancel',releaseTouch,{passive:true});
 
 function scrollImpulse(position) {
   if(!enabled())return;

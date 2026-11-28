@@ -27,7 +27,7 @@ main{max-width:960px}
   -webkit-user-select:none;
 }
 .intro h1:has(.wordmark-outline){width:min(100%,760px);-webkit-text-stroke:0}
-.wordmark-outline{display:block;width:100%;height:auto;overflow:visible}
+.wordmark-outline{display:block;width:100%;height:auto;overflow:visible;touch-action:pan-y}
 .wordmark-dot{opacity:0;transform-box:fill-box;transform-origin:center;animation:wordmark-dot 30s ease-in-out infinite}
 @keyframes wordmark-dot{
   0%,42%,100%{opacity:0;transform:scale(.62)}
@@ -39,7 +39,7 @@ main{max-width:960px}
   max-width:38ch;margin:0 auto;font-size:clamp(17px,2.5vw,26px);
   line-height:1.24;text-wrap:balance;letter-spacing:-.025em;
 }
-.descriptor strong{font-weight:inherit;color:#71568b;text-decoration:underline;text-decoration-color:#a989bb66;text-underline-offset:.22em;text-decoration-thickness:1px}
+.descriptor strong{font-weight:inherit;color:#71568b;text-decoration:underline;text-decoration-color:#a989bb66;text-underline-offset:.22em;text-decoration-thickness:1px;white-space:nowrap}
 .intro .notice{margin:8px 0 0}
 .composer{background:#ffffffed;border-color:#c9d6e5;box-shadow:0 14px 36px #4b648215}
 .conversation:not(:empty){
@@ -58,6 +58,7 @@ main{max-width:960px}
 @media(max-width:600px){
   nav{gap:6px}.brand-logo{height:25px}nav .beta{font-size:12px}
   .intro{padding:21px 0 20px}.intro h1{font-size:clamp(62px,17vw,110px)}
+  .intro h1:has(.wordmark-outline){width:calc(100% + 22px);max-width:none;margin-inline:-11px}
   .conversation:not(:empty){max-height:40vh}
 }
 @media(prefers-reduced-motion:reduce){
