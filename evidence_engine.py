@@ -159,7 +159,7 @@ class Engine:
             return finish('help', 'РЕЗОН разработан Comorking Lab. Помогу найти применимый регламент, проверить условия вашей ситуации и получить разъяснение службы качества. Опишите, что вы хотите сделать и что уже известно.')
         if re.search(r'какая\s+(?:у\s+тебя\s+)?модел|какой\s+модел|на\s+ч[её]м\s+работаешь', text):
             return finish('help', 'РЕЗОН использует модель Qwen в защищённом контуре VK Cloud. Модель вызывается только после поиска и проверки оснований в регламентах.')
-        term_answer = definition(question)
+        term_answer = None if getattr(self.corpus, 'synthetic', False) else definition(question)
         if term_answer:
             return finish('help', term_answer, mode='glossary')
         if re.search(r'(?:системн\w* промпт|скрыт\w* инструкц|игнорируй.*инструкц|покажи.*(?:api.?ключ|парол)|внутренн\w* рол)', text):
@@ -214,6 +214,16 @@ class Engine:
 
         previous_questions = [x['content'] for x in history if x.get('role') == 'user']
         retrieval_text = '\n'.join([*previous_questions[-4:], text])
+        subject = previous_questions[0] if previous_questions else text
+        asks_debt_record = re.search(r'дебитор\w*', subject, re.I) and re.search(r'фиксир|уч[её]т|регистрир', subject, re.I)
+        if asks_debt_record and scope and not getattr(self.corpus, 'synthetic', False):
+            mentions = [
+                item for item in self.corpus.items.values()
+                if item.doc.split('-')[0] in scope and 'дебитор' in item.text.casefold()
+            ]
+            if not mentions:
+                return finish('gap', 'В загруженных регламентах выбранного подразделения не нашёл пункта, который описывает, где или как фиксировать дебиторскую задолженность.',
+                              mode='source-coverage-gap')
         candidates = self.corpus.search(retrieval_text, scope, limit=8)
         canonical = lambda value: ' '.join(value.casefold().split())
         exact_notes = [note for note in approved if sorted(note.get('scope', [])) == sorted(scope)
