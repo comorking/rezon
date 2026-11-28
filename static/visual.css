@@ -14,7 +14,7 @@ body{
 }
 nav{position:relative;max-width:1220px;padding-block:22px}
 .brand-logo{width:clamp(84px,14vw,152px);height:32px;object-fit:contain}
-.brand-logo:first-child{object-position:left;width:clamp(108px,19vw,220px)}.brand-logo:last-child{object-position:right}
+.brand-logo:first-child{object-position:left;width:clamp(116px,22vw,250px);height:37px}.brand-logo:last-child{object-position:right}
 nav .beta{margin-inline-start:auto}
 main{max-width:960px}
 .intro{text-align:center;padding:30px 0 24px;overflow:visible}
@@ -36,10 +36,10 @@ main{max-width:960px}
 }
 .intro p{font-size:clamp(15px,2.1vw,20px);color:#354458}
 .intro .descriptor{
-  max-width:38ch;margin:0 auto;font-size:clamp(17px,2.5vw,26px);
-  line-height:1.24;text-wrap:balance;letter-spacing:-.025em;
+  max-width:34ch;margin:0 auto;font-size:clamp(20px,2.75vw,31px);
+  line-height:1.19;text-wrap:balance;letter-spacing:-.025em;
 }
-.descriptor strong{font-weight:inherit;color:#71568b;text-decoration:underline;text-decoration-color:#a989bb66;text-underline-offset:.22em;text-decoration-thickness:1px;white-space:nowrap}
+.descriptor strong{font-weight:750;color:#584570;white-space:nowrap}
 .intro .notice{margin:8px 0 0}
 .composer{background:#ffffffed;border-color:#c9d6e5;box-shadow:0 14px 36px #4b648215}
 .cube-invite{
@@ -111,6 +111,7 @@ body[data-still="true"] .cube-invite img{animation-play-state:paused}
   .cube-invite{right:14px;top:38px;width:38px;height:38px}
   .composer:has(#question:placeholder-shown):not(:has(+ #waiting:not([hidden]))) #question{padding-inline-end:48px}
   nav{gap:6px}.brand-logo{height:25px}nav .beta{font-size:12px}
+  .brand-logo:first-child{width:clamp(104px,32vw,126px);height:29px}
   .intro{padding:21px 0 20px}.intro h1{font-size:clamp(62px,17vw,110px)}
   .intro h1:has(.wordmark-outline){width:calc(100% + 22px);max-width:none;margin-inline:-11px}
   .conversation:not(:empty){max-height:40vh}
