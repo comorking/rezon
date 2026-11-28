@@ -158,7 +158,10 @@ body[data-beta="true"] .intro .notice{
 }
 .conversation .turn.assistant[data-status="unavailable"]{
   --answer-accent:#aa5768;--answer-tint:#faebee;--answer-ink:#873b4c;
+  position:relative;padding-inline-end:clamp(64px,10vw,84px);
 }
+.error-cube{position:absolute;inset-block-start:12px;inset-inline-end:10px}
+.error-cube img{display:block;width:clamp(44px,7vw,56px);height:auto}
 .conversation .turn.assistant:nth-last-child(1 of .turn.assistant){
   filter:none;transform:none;opacity:1;
 }

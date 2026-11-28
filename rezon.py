@@ -261,7 +261,7 @@ class Stand:
             if answer['status'] != 'unavailable':
                 dialog['scope'], dialog['purpose'] = answer['scope'], answer['purpose']
             dialog['turns'] = [*dialog['turns'], {'role': 'user', 'content': question},
-                               {'role': 'assistant', 'content': answer['text']}][-40:]
+                               {'role': 'assistant', 'content': answer['text'], 'status': answer['status']}][-40:]
             dialog['revision'] += 1
             answer.update(conversation=dialog_id, revision=dialog['revision'],
                           clarification_rounds=dialog['clarifications'])

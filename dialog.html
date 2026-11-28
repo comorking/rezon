@@ -224,12 +224,34 @@ async function loadPersonal(){
       ? 'В полушаге от цели: ещё 1 балл за сохранённое решение.'
       : 'В полушаге от цели: ещё 2 балла за одно предложение.';
 }
-function turn(role,text){const n=el('article',null,'turn '+role);n.append(el('span',role==='user'?'ВЫ':'РЕЗОН','speaker'));n.append(el('p',text,'answer'));$('conversation').append(n);return n}
+function attachErrorCube(turn){
+  if(turn.querySelector('.error-cube'))return;
+  const picture=el('picture',null,'error-cube');
+  const still=el('source');
+  still.media='(prefers-reduced-motion: reduce)';
+  still.srcset='/static/assets/06_error_poster.webp';
+  const image=el('img');
+  image.src='/static/assets/06_error.webp';
+  image.alt='Кубик ошибки';
+  image.width=56;
+  image.height=56;
+  picture.append(still,image);
+  turn.append(picture);
+}
+function turn(role,text,status){
+  const n=el('article',null,'turn '+role);
+  n.append(el('span',role==='user'?'ВЫ':'РЕЗОН','speaker'),el('p',text,'answer'));
+  if(status)n.dataset.status=status;
+  if(status==='unavailable')attachErrorCube(n);
+  $('conversation').append(n);
+  return n;
+}
 function inline(text,action){const n=el('button',text,'inline');n.type='button';n.onclick=()=>{if(!busy)action()};return n}
 function showCase(c){currentCase=c.id;$('ticket').hidden=false;$('ticket-label').textContent='Обращение № '+c.id+' · '+(c.state==='approved'?'получено финальное разъяснение':'ожидается разъяснение');$('ticket-body').replaceChildren(...c.timeline.map(x=>el('p',x.kind)));if(c.answer)$('ticket-body').append(el('p',c.answer))}
 function render(result,existing){
  const n=existing||turn('assistant',result.text);
  n.dataset.status=result.status;
+ if(result.status==='unavailable')attachErrorCube(n);
  const answer=n.querySelector('.answer');
  const header=el('div',null,'answer-header');
  header.append(n.querySelector('.speaker'),el('span',labels[result.status]||result.status,'status'));
@@ -256,14 +278,24 @@ async function send(chosen){if(busy)return;if(!ready){notice('Восстанав
  busy=true;previewVersion++;clearTimeout(previewTimer);previewController?.abort();$('preview').textContent='';$('waiting').hidden=false;$('waiting-text').textContent='Проверяю вопрос по источникам.';$('ask').querySelector('.send').disabled=true;notice('');
  const thinking=window.rezonThinking;
  const requestId=thinking?.beginRequest();
- let failed=false;
- const sentTurn=turn('user',text);if(!chosen){$('question').value='';grow();}
+ turn('user',text);if(!chosen){$('question').value='';grow();}
  const payload={question:text};if(conversation){payload.conversation=conversation;payload.revision=revision}
- try{const r=await api('/api/ask',payload);conversation=r.conversation;revision=r.revision;render(r);failed=r.status==='unavailable';if($('question').value.trim()===text)$('question').value='';draft();grow()}
- catch(e){failed=!e.dialog;if(e.dialog){const d=e.dialog;conversation=d.id;revision=d.revision;$('conversation').replaceChildren();for(const x of d.turns)turn(x.role,x.content);if(d.answer)render(d.answer,$('conversation').lastElementChild)}else sentTurn.append(el('span','Ответ не получен — запрос можно повторить.','notice error'));if(!$('question').value)$('question').value=text;notice(e.message||'Временная задержка. Повторите запрос.',true);draft();grow()}
+ try{const r=await api('/api/ask',payload);conversation=r.conversation;revision=r.revision;render(r);if($('question').value.trim()===text)$('question').value='';draft();grow()}
+ catch(e){
+   if(e.dialog){
+     const d=e.dialog;conversation=d.id;revision=d.revision;$('conversation').replaceChildren();
+     for(const x of d.turns)turn(x.role,x.content,x.status);
+     if(d.answer)render(d.answer,$('conversation').lastElementChild);
+   }else{
+     const message=e.name==='AbortError'?'Запрос отменён.':e.name==='TimeoutError'?'Время ожидания истекло.':'Ответ не получен.';
+     render({status:'unavailable',text:message+' Запрос можно повторить.'});
+   }
+   if(!$('question').value)$('question').value=text;
+   if(e.dialog)notice(e.message,true);
+   draft();grow();
+ }
  finally{
-   if(failed && thinking?.fail(requestId)){$('waiting-text').textContent='Проверку можно повторить.'}
-   else {thinking?.finish(requestId);$('waiting').hidden=true}
+   thinking?.finish(requestId);$('waiting').hidden=true;
    busy=false;$('ask').querySelector('.send').disabled=false;$('question').focus({preventScroll:true});
  }
 }
@@ -303,5 +335,5 @@ if(betaMode){
 }
 $('motion').onclick=()=>{const stop=document.body.dataset.still!=='true';document.body.dataset.still=stop;document.querySelectorAll('.spectrum,.prism').forEach(n=>n.style.animationPlayState=stop?'paused':'running');$('motion').textContent=stop?'Включить движение':'Остановить движение'};
 $('expert').onsubmit=async e=>{e.preventDefault();if(!currentCase){notice('Сначала передайте вопрос в тестовую почту.');return}const button=e.submitter;button.disabled=true;try{showCase(await api('/api/quality',{case:currentCase,answer:$('expert-text').value,final:button.value==='final'},{'X-Expert-Key':$('expert-key').value}));$('expert-text').value='';$('expert-key').value=''}catch(error){notice(error.message,true)}finally{button.disabled=false}};
-(async()=>{try{let local=null;try{local=JSON.parse(localStorage.getItem(storageKey)||'null');if(local&&Date.now()-local.time>=7*86400000)local=null}catch{}const d=await api('/api/dialog');if(d&&!(local&&local.conversation===null)){conversation=d.id;revision=d.revision;for(const x of d.turns)turn(x.role,x.content);if(d.answer){const last=$('conversation').lastElementChild;if(last)render(d.answer,last)}const cases=await api('/api/cases');const ticket=cases.find(x=>x.id===d.case);if(ticket)showCase(ticket)}else if(d){const p=el('p',null,'notice');p.append(inline('Вернуться к предыдущему диалогу',()=>{try{localStorage.removeItem(storageKey)}catch{}location.reload()}));$('conversation').append(p)}if(local&&(!local.conversation||local.conversation===conversation))$('question').value=local.text||'';grow()}catch(e){notice('Не удалось восстановить серверный диалог: '+e.message,true)}finally{ready=true}})();
+(async()=>{try{let local=null;try{local=JSON.parse(localStorage.getItem(storageKey)||'null');if(local&&Date.now()-local.time>=7*86400000)local=null}catch{}const d=await api('/api/dialog');if(d&&!(local&&local.conversation===null)){conversation=d.id;revision=d.revision;for(const x of d.turns)turn(x.role,x.content,x.status);if(d.answer){const last=$('conversation').lastElementChild;if(last)render(d.answer,last)}const cases=await api('/api/cases');const ticket=cases.find(x=>x.id===d.case);if(ticket)showCase(ticket)}else if(d){const p=el('p',null,'notice');p.append(inline('Вернуться к предыдущему диалогу',()=>{try{localStorage.removeItem(storageKey)}catch{}location.reload()}));$('conversation').append(p)}if(local&&(!local.conversation||local.conversation===conversation))$('question').value=local.text||'';grow()}catch(e){notice('Не удалось восстановить серверный диалог: '+e.message,true)}finally{ready=true}})();
 </script></body></html>
