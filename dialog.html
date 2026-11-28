@@ -81,12 +81,13 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
     </form>
     <div id="beta-contribution" class="beta-contribution" tabindex="-1">
       <h2>Личный вклад</h2>
-      <p id="contribution-score" class="contribution-score">5 баллов</p>
-      <p id="contribution-breakdown">5 приветственных баллов · Решений: 0 · Предложений: 0</p>
+      <p id="contribution-score" class="contribution-score">790 баллов</p>
+      <p class="contribution-benchmark">Стартовые 790 баллов — больше, чем у <strong>45% сотрудников</strong> демогруппы Beta.</p>
+      <p id="contribution-breakdown">790 стартовых баллов · Решений: 0 · Предложений: 0</p>
       <div class="contribution-goal">
         <span class="contribution-goal-label">Цель в пилоте</span>
         <strong>Расширенная фитнес-карта</strong>
-        <progress id="contribution-progress" max="7" value="5" aria-label="Прогресс к цели"></progress>
+        <progress id="contribution-progress" max="792" value="790" aria-label="Прогресс к цели"></progress>
         <span id="contribution-goal-status">В полушаге от цели: ещё 2 балла за одно предложение.</span>
       </div>
       <p class="notice">За уникальное сохранённое решение начисляется 1 балл, за уникальное предложение — 2. Баллы учитываются в этой сессии.</p>
@@ -132,7 +133,7 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
   </section>
   <section>
     <h3>03 <span>Как отмечаем полезные улучшения</span></h3>
-    <p>За внедрённое улучшение автор получает благодарность от команды. Каждый квартал служба качества и руководители процессов отмечают самые полезные идеи. Авторам предлагают корпоративный подарок или мерч. В программе пилота расширенная фитнес-карта — цель на отметке 7 баллов. За существенный измеримый эффект руководитель выдвигает автора на премию.</p>
+    <p>За внедрённое улучшение автор получает благодарность от команды. Каждый квартал служба качества и руководители процессов отмечают самые полезные идеи. Авторам предлагают корпоративный подарок или мерч. В демонстрации пилота расширенная фитнес-карта — цель на отметке 792 баллов. За существенный измеримый эффект руководитель выдвигает автора на премию.</p>
   </section>
   <section class="policy-distinction">
     <h3>04 <span>Хранитель традиций, знаний и бесценного опыта и принятия решений</span></h3>
@@ -209,16 +210,16 @@ async function loadPersonal(){
     .filter(Boolean)).size;
   const solutions=distinct('solution','question');
   const proposals=distinct('proposal','text');
-  const welcomePoints=5;
-  const rewardTarget=7;
+  const welcomePoints=790;
+  const rewardTarget=792;
   const score=welcomePoints+solutions+proposals*2;
   const scoreLabels={one:'балл',few:'балла',many:'баллов',other:'баллов'};
   $('contribution-score').textContent=score+' '+scoreLabels[new Intl.PluralRules('ru-RU').select(score)];
-  $('contribution-breakdown').textContent=welcomePoints+' приветственных баллов · Решений: '+solutions+' · Предложений: '+proposals;
+  $('contribution-breakdown').textContent=welcomePoints+' стартовых баллов · Решений: '+solutions+' · Предложений: '+proposals;
   const remaining=Math.max(0,rewardTarget-score);
   $('contribution-progress').value=Math.min(score,rewardTarget);
   $('contribution-goal-status').textContent=remaining===0
-    ? 'Цель достигнута: 7 баллов. Выдача карты предусмотрена в пилоте.'
+    ? 'Цель достигнута: '+rewardTarget+' балла. Выдача карты предусмотрена в пилоте.'
     : remaining===1
       ? 'В полушаге от цели: ещё 1 балл за сохранённое решение.'
       : 'В полушаге от цели: ещё 2 балла за одно предложение.';

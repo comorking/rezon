@@ -78,6 +78,8 @@ body[data-still="true"] .cube-invite img{animation-play-state:paused}
 .beta-contribution h2,.beta-roadmap strong{margin:0;font-size:16px}
 .beta-contribution p,.beta-roadmap p{margin:5px 0}
 .contribution-score{font-size:23px;font-weight:700;color:#5b497e}
+.contribution-benchmark{font-size:14px;color:#4d5d73}
+.contribution-benchmark strong{color:#513c73}
 .contribution-goal{display:grid;gap:3px;max-width:420px;margin:12px 0;padding:10px 14px;border-inline-start:2px solid #7e6aa4;background:#f3eff8;color:#344256;font-size:14px}
 .contribution-goal strong{font-size:16px;color:#513c73}
 .contribution-goal-label{font:600 11px/1.4 system-ui,sans-serif;color:#645680}
