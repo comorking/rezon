@@ -215,6 +215,20 @@ class Engine:
         previous_questions = [x['content'] for x in history if x.get('role') == 'user']
         retrieval_text = '\n'.join([*previous_questions[-4:], text])
         subject = previous_questions[0] if previous_questions else text
+        if (
+            scope == ['tech'] and not getattr(self.corpus, 'synthetic', False)
+            and re.search(r'\bгде\b.*\bакт\w*\s+при[её]мк\w*', subject, re.I)
+            and not re.search(r'внешн|заказчик|субподряд|как оформ|как подпис', subject, re.I)
+        ):
+            clause = self.corpus.items.get('tech-21.1')
+            if clause and re.search(r'акт подлежит уч[её]ту в системе документооборота', clause.text, re.I):
+                return finish(
+                    'conditional',
+                    'Для внутренней приёмки Техдирекции акт учитывается в системе документооборота (п. 21.1). '
+                    'Название системы и путь к самому акту в этом пункте не указаны. '
+                    'КСУП перечислена для исходных материалов к приёмке.',
+                    [clause], mode='verified-document-location',
+                )
         asks_debt_record = re.search(r'дебитор\w*', subject, re.I) and re.search(r'фиксир|уч[её]т|регистрир', subject, re.I)
         if asks_debt_record and scope and not getattr(self.corpus, 'synthetic', False):
             mentions = [
