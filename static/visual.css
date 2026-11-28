@@ -6,15 +6,20 @@
 @font-face{font-family:Gilroy;src:local("Gilroy Heavy");font-weight:900}
 
 body{
-  --wave-x:50%;--wave-y:36%;--wave-tilt:116deg;
+  --wave-x:50%;--wave-y:36%;--wave-tilt:116deg;--wave-offset:0px;
   isolation:isolate;background:#f6f8fa;font-family:Gilroy,system-ui,sans-serif;
 }
 .wave-field{
   position:fixed;inset:0;pointer-events:none;z-index:-1;
   background:
-    radial-gradient(ellipse at var(--wave-x) var(--wave-y),#fff8 0%,#f5f9fd01 58%,#f5f8fb 100%),
-    repeating-linear-gradient(var(--wave-tilt),#d6ebef 0,#e3edf7 20px,#f0eff9 43px,#eee1f0 62px,#e6edf6 80px,#d6ebef 103px);
-  opacity:.75;
+    radial-gradient(ellipse at var(--wave-x) var(--wave-y),#fff9 0%,#f9fcff22 34%,#b0a0c81f 100%),
+    linear-gradient(145deg,#a3d5e34a,#f4f7ff08 46%,#e6bcdd3b),
+    repeating-linear-gradient(var(--wave-tilt),
+      #8ca3c633 0px,#bccce53c 1px,#eff9ff 4px,#faffff 7px,
+      #d7e9f0 12px,#dce4f6 19px,#eadbf1 25px,#cdd9ee 30px,#8ca3c633 32px);
+  background-position:center,center,var(--wave-offset) 0;
+  background-size:auto,auto,calc(100% + 32px) 100%;
+  opacity:.84;
 }
 .site-nav{position:relative;max-width:1220px;padding-block:22px}
 .brand-link{display:flex;align-items:center;min-width:0}
@@ -47,7 +52,7 @@ main{max-width:960px}
 }
 .descriptor strong{font-weight:750;color:#584570;white-space:nowrap}
 .intro .notice{margin:8px 0 0}
-.composer{background:#ffffffed;border-color:#c9d6e5;box-shadow:0 14px 36px #4b648215}
+.composer{background:#ffffffed;border-color:#c6d3e5;box-shadow:inset 0 1px 0 #fff,0 14px 36px #4b648220}
 .cube-invite{
   display:none;position:absolute;right:20px;top:36px;
   width:43px;height:43px;padding:0;border:0;border-radius:10px;

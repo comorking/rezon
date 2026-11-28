@@ -31,13 +31,24 @@ window.addEventListener('scroll', scheduleHistory, {passive:true});
 new ResizeObserver(scheduleHistory).observe(history);
 new MutationObserver(scheduleHistory).observe(history, {childList:true,subtree:true});
 
-window.addEventListener('pointermove', event => {
-  if (event.pointerType !== 'mouse' || motion.matches || document.body.dataset.still === 'true') return;
-  const x = event.clientX / innerWidth;
-  const y = event.clientY / innerHeight;
-  document.body.style.setProperty('--wave-x', (25 + 50 * x) + '%');
-  document.body.style.setProperty('--wave-y', (15 + 50 * y) + '%');
-  document.body.style.setProperty('--wave-tilt', (111 + 10 * x) + 'deg');
-}, {passive:true});
+let waveFrame = 0;
+let pointerX = .5;
+let pointerY = .36;
+function moveLight(event) {
+  if (motion.matches || document.body.dataset.still === 'true') return;
+  pointerX = Math.max(0,Math.min(1,event.clientX / innerWidth));
+  pointerY = Math.max(0,Math.min(1,event.clientY / innerHeight));
+  if (waveFrame) return;
+  waveFrame = requestAnimationFrame(() => {
+    waveFrame = 0;
+    const style = document.body.style;
+    style.setProperty('--wave-x', (10 + 80 * pointerX) + '%');
+    style.setProperty('--wave-y', (10 + 80 * pointerY) + '%');
+    style.setProperty('--wave-tilt', (113 + 6 * pointerX) + 'deg');
+    style.setProperty('--wave-offset', (-16 + 16 * pointerX) + 'px');
+  });
+}
+window.addEventListener('pointermove',moveLight,{passive:true});
+window.addEventListener('pointerdown',moveLight,{passive:true});
 
 window.rezonThinking = indicator;
