@@ -42,6 +42,9 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
 <main><header class="intro"><h1>РЕЗОН</h1><p class="descriptor">Как действовать <strong>по регламенту</strong> в вашей ситуации</p><div class="notice"></div></header>
 <form id="ask" class="composer"><label for="question" class="speaker">ВАША СИТУАЦИЯ</label>
 <textarea id="question" required minlength="1" maxlength="2000" rows="2" placeholder="Что вы хотите выяснить или сделать?" aria-describedby="hint"></textarea>
+<button id="cube-invite" class="cube-invite" type="button" aria-label="Начать ввод вопроса">
+  <img src="/static/assets/cube-invite.webp" width="48" height="48" alt="">
+</button>
 <div class="composer-bottom"><span id="hint" class="keys">Enter — отправить · Shift+Enter — новая строка</span><button class="send" type="submit">Спросить ↗</button></div></form>
 <div id="waiting" class="waiting" role="status" hidden><span id="agent-thinking" hidden></span><span class="prism" aria-hidden="true"></span><span id="waiting-text">Проверяю вопрос по источникам.</span></div>
 <div id="conversation" class="conversation" role="log" aria-label="Диалог" tabindex="0"></div>
@@ -80,7 +83,7 @@ function render(result,existing){const n=existing||turn('assistant',result.text)
  if(result.case)showCase(result.case);if(result.escalation_error)notice(result.escalation_error,true);
 }
 async function send(chosen){if(busy)return;if(!ready){notice('Восстанавливаем сессию. Через несколько секунд можно отправить вопрос.');return}const text=(chosen||$('question').value).trim();if(!text.length){notice('Введите вопрос или сокращение.');return}if(text.length>2000)return;
- busy=true;previewVersion++;clearTimeout(previewTimer);previewController?.abort();$('preview').textContent='';$('waiting').hidden=false;$('waiting-text').textContent='Проверяю вопрос по источникам.';$('ask').querySelector('button').disabled=true;notice('');
+ busy=true;previewVersion++;clearTimeout(previewTimer);previewController?.abort();$('preview').textContent='';$('waiting').hidden=false;$('waiting-text').textContent='Проверяю вопрос по источникам.';$('ask').querySelector('.send').disabled=true;notice('');
  const thinking=window.rezonThinking;
  const requestId=thinking?.beginRequest();
  let failed=false;
@@ -91,10 +94,11 @@ async function send(chosen){if(busy)return;if(!ready){notice('Восстанав
  finally{
    if(failed && thinking?.fail(requestId)){$('waiting-text').textContent='Проверку можно повторить.'}
    else {thinking?.finish(requestId);$('waiting').hidden=true}
-   busy=false;$('ask').querySelector('button').disabled=false;$('question').focus({preventScroll:true});
+   busy=false;$('ask').querySelector('.send').disabled=false;$('question').focus({preventScroll:true});
  }
 }
 $('ask').onsubmit=e=>{e.preventDefault();send()};
+$('cube-invite').onclick=()=>$('question').focus();
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!e.repeat)send()}});
 $('question').addEventListener('input',()=>{grow();draft();previewVersion++;const version=previewVersion;clearTimeout(previewTimer);previewController?.abort();$('preview').textContent='';if(busy||$('question').value.trim().length<8)return;
  previewTimer=setTimeout(async()=>{previewController=new AbortController();try{const r=await api('/api/preview',{question:$('question').value},{},previewController.signal);if(version!==previewVersion||busy)return;if(r.sources.length)$('preview').textContent='Предварительно найдено: '+r.sources.map(x=>x.title+' · '+x.ref).join('; ')+'. Итог проверим после отправки.'}catch(e){if(e.name!=='AbortError')$('preview').textContent=''}},500)

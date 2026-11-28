@@ -42,6 +42,26 @@ main{max-width:960px}
 .descriptor strong{font-weight:inherit;color:#71568b;text-decoration:underline;text-decoration-color:#a989bb66;text-underline-offset:.22em;text-decoration-thickness:1px;white-space:nowrap}
 .intro .notice{margin:8px 0 0}
 .composer{background:#ffffffed;border-color:#c9d6e5;box-shadow:0 14px 36px #4b648215}
+.cube-invite{
+  display:none;position:absolute;right:20px;top:36px;
+  width:43px;height:43px;padding:0;border:0;border-radius:10px;
+  background:transparent;cursor:text;
+}
+.composer:has(#question:placeholder-shown):not(:has(+ #waiting:not([hidden]))) .cube-invite{
+  display:grid;place-items:center;
+}
+.composer:has(#question:placeholder-shown):not(:has(+ #waiting:not([hidden]))) #question{padding-inline-end:55px}
+.cube-invite img{
+  display:block;width:100%;height:100%;object-fit:contain;
+  filter:blur(.35px) drop-shadow(0 3px 5px #526a9438);
+  animation:cube-invite-sway 3.8s ease-in-out infinite;
+  transform-origin:50% 65%;
+}
+@keyframes cube-invite-sway{
+  0%,100%{transform:translateY(0) rotate(-7deg);filter:blur(.35px) drop-shadow(0 3px 5px #526a9438)}
+  48%{transform:translateY(-4px) rotate(7deg);filter:blur(.75px) drop-shadow(0 5px 6px #526a9430)}
+}
+body[data-still="true"] .cube-invite img{animation-play-state:paused}
 .conversation:not(:empty){
   max-height:clamp(265px,47vh,570px);overflow:auto;overflow-x:hidden;
   scrollbar-width:thin;padding:4px clamp(12px,3vw,22px);margin:18px 0 0;
@@ -51,11 +71,45 @@ main{max-width:960px}
 .conversation .turn{filter:blur(var(--thread-blur,0px));transform:translateX(var(--thread-shift,0px));opacity:var(--thread-opacity,1)}
 .conversation .turn:focus-within,.conversation .turn:hover{filter:none;transform:none;opacity:1}
 .turn.user{padding-inline-start:clamp(8px,3vw,24px)}
-.waiting{--thinking-cube-size:clamp(47px,8vw,72px);padding:0 10px}
+.conversation .turn.assistant{
+  --answer-accent:#665496;--answer-tint:#f0eaf8;--answer-ink:#563f78;
+  margin:0 0 12px;padding:clamp(14px,2.4vw,24px);
+  border:1px solid #dce2ee;border-inline-start:3px solid var(--answer-accent);
+  border-radius:14px;background:#fff;
+}
+.conversation .turn.assistant[data-status="confirmed"],.conversation .turn.assistant[data-status="quality"]{
+  --answer-accent:#387b70;--answer-tint:#e6f5ee;--answer-ink:#23594e;
+}
+.conversation .turn.assistant[data-status="gap"],.conversation .turn.assistant[data-status="conflict"]{
+  --answer-accent:#986641;--answer-tint:#f9efe3;--answer-ink:#724625;
+}
+.conversation .turn.assistant[data-status="unavailable"]{
+  --answer-accent:#aa5768;--answer-tint:#faebee;--answer-ink:#873b4c;
+}
+.conversation .turn.assistant:nth-last-child(1 of .turn.assistant){
+  filter:none;transform:none;opacity:1;
+  box-shadow:0 4px 16px #45587b0f;
+}
+.turn.assistant .speaker{
+  font-size:11px;font-weight:700;letter-spacing:.16em;
+  color:var(--answer-ink);margin-bottom:7px;
+}
+.turn.assistant .status{
+  display:inline-block;padding:3px 9px;margin-bottom:10px;border-radius:5px;
+  background:var(--answer-tint);color:var(--answer-ink);font-size:12px;font-weight:600;
+}
+.turn.assistant .answer{color:#192439;font-size:clamp(16px,1.7vw,19px);line-height:1.52}
+.turn.assistant .answer .inline{border-bottom:1px solid #8271ac}
+.turn.assistant .sources:not(:empty){padding-top:10px;border-top:1px solid #e6eaf2}
+.turn.assistant .sources:empty{display:none}
+.waiting{--thinking-cube-size:clamp(43px,7.5vw,65px);padding:0 10px}
+.waiting .thinking-cube__image{filter:none}
 .waiting .prism{flex:none}
 .waiting .thinking-cube:not([hidden])+.prism,.waiting:has(.thinking-cube[data-state="error"]) .prism{display:none}
 .waiting:has(.thinking-cube[data-state="error"]){color:#743f67}
 @media(max-width:600px){
+  .cube-invite{right:14px;top:38px;width:38px;height:38px}
+  .composer:has(#question:placeholder-shown):not(:has(+ #waiting:not([hidden]))) #question{padding-inline-end:48px}
   nav{gap:6px}.brand-logo{height:25px}nav .beta{font-size:12px}
   .intro{padding:21px 0 20px}.intro h1{font-size:clamp(62px,17vw,110px)}
   .intro h1:has(.wordmark-outline){width:calc(100% + 22px);max-width:none;margin-inline:-11px}
