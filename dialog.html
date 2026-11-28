@@ -31,14 +31,19 @@ textarea:focus-visible{outline:0}.composer:focus-within{border-color:#aa9bcb;box
 footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!important}
 @media(max-width:600px){nav{padding:18px 20px}.wordmark{font-size:11px}main{padding:0 20px 35px}.intro{padding:24px 0 30px}.intro p{font-size:16px}.composer{padding:16px}.keys{display:none}.turn{padding:18px 0}body{font-size:16px}.spectrum{inset:0 -10px 0 30%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
-</style></head><body>
-<nav><span class="wordmark">КОМОРКИНГ / LAB</span><a class="beta" href="/beta">Попробовать Beta ↗</a></nav>
-<main><header class="intro"><div class="spectrum" aria-hidden="true"></div><h1>РЕЗОН<span>.</span></h1><p>Найдём основание для вашего следующего шага.</p><div class="notice">Предварительный MVP+ · Сложные сценарии ещё проходят испытания; проверка может занять больше времени.</div></header>
-<div id="conversation" class="conversation" role="log" aria-label="Диалог"></div>
-<div id="waiting" class="waiting" role="status" hidden><span class="prism" aria-hidden="true"></span><span>Проверяю вопрос по источникам. Диалог можно будет продолжить.</span></div>
+</style>
+<link rel="stylesheet" href="/static/thinking-cubes.css">
+<link rel="stylesheet" href="/static/visual.css">
+<script type="module" src="/static/visual.mjs"></script>
+</head><body>
+<div class="wave-field" aria-hidden="true"></div>
+<nav><img class="brand-logo" src="/static/comorking.svg" alt="Коморкинг"><a class="beta" href="/beta">Попробовать Beta ↗</a><img class="brand-logo" src="/static/softline.svg" alt="Softline"></nav>
+<main><header class="intro"><h1>РЕЗОН<span>.</span></h1><p>Найдём основание для вашего следующего шага.</p><div class="notice"></div></header>
 <form id="ask" class="composer"><label for="question" class="speaker">ВАША СИТУАЦИЯ</label>
 <textarea id="question" required minlength="1" maxlength="2000" rows="2" placeholder="Что вы хотите выяснить или сделать?" aria-describedby="hint"></textarea>
 <div class="composer-bottom"><span id="hint" class="keys">Enter — отправить · Shift+Enter — новая строка</span><button class="send" type="submit">Спросить ↗</button></div></form>
+<div id="waiting" class="waiting" role="status" hidden><span id="agent-thinking" hidden></span><span class="prism" aria-hidden="true"></span><span id="waiting-text">Проверяю вопрос по источникам.</span></div>
+<div id="conversation" class="conversation" role="log" aria-label="Диалог" tabindex="0"></div>
 <div class="preview" id="preview" aria-live="polite" hidden></div><div id="notice" class="notice" role="status"></div>
 <div class="toolbar"><button type="button" id="fresh">Новый вопрос</button><button type="button" id="save">Отложить и сохранить</button><button type="button" id="motion">Остановить движение</button></div>
 <details id="ticket" hidden><summary id="ticket-label">Обращение в службу качества</summary><div id="ticket-body"></div></details>
@@ -74,11 +79,19 @@ function render(result,existing){const n=existing||turn('assistant',result.text)
  if(result.case)showCase(result.case);if(result.escalation_error)notice(result.escalation_error,true);
 }
 async function send(chosen){if(busy)return;if(!ready){notice('Восстанавливаем сессию. Через несколько секунд можно отправить вопрос.');return}const text=(chosen||$('question').value).trim();if(!text.length){notice('Введите вопрос или сокращение.');return}if(text.length>2000)return;
- busy=true;previewVersion++;clearTimeout(previewTimer);previewController?.abort();$('preview').textContent='';$('waiting').hidden=false;$('ask').querySelector('button').disabled=true;notice('');const sentTurn=turn('user',text);if(!chosen){$('question').value='';grow();}
+ busy=true;previewVersion++;clearTimeout(previewTimer);previewController?.abort();$('preview').textContent='';$('waiting').hidden=false;$('waiting-text').textContent='Проверяю вопрос по источникам.';$('ask').querySelector('button').disabled=true;notice('');
+ const thinking=window.rezonThinking;
+ const requestId=thinking?.beginRequest();
+ let failed=false;
+ const sentTurn=turn('user',text);if(!chosen){$('question').value='';grow();}
  const payload={question:text};if(conversation){payload.conversation=conversation;payload.revision=revision}
- try{const r=await api('/api/ask',payload);conversation=r.conversation;revision=r.revision;render(r);if($('question').value.trim()===text)$('question').value='';draft();grow()}
- catch(e){if(e.dialog){const d=e.dialog;conversation=d.id;revision=d.revision;$('conversation').replaceChildren();for(const x of d.turns)turn(x.role,x.content);if(d.answer)render(d.answer,$('conversation').lastElementChild)}else sentTurn.append(el('span','Ответ не получен — запрос можно повторить.','notice error'));if(!$('question').value)$('question').value=text;notice(e.message||'Временная задержка. Повторите запрос.',true);draft();grow()}
- finally{busy=false;$('waiting').hidden=true;$('ask').querySelector('button').disabled=false;$('question').focus()}
+ try{const r=await api('/api/ask',payload);conversation=r.conversation;revision=r.revision;render(r);failed=r.status==='unavailable';if($('question').value.trim()===text)$('question').value='';draft();grow()}
+ catch(e){failed=!e.dialog;if(e.dialog){const d=e.dialog;conversation=d.id;revision=d.revision;$('conversation').replaceChildren();for(const x of d.turns)turn(x.role,x.content);if(d.answer)render(d.answer,$('conversation').lastElementChild)}else sentTurn.append(el('span','Ответ не получен — запрос можно повторить.','notice error'));if(!$('question').value)$('question').value=text;notice(e.message||'Временная задержка. Повторите запрос.',true);draft();grow()}
+ finally{
+   if(failed && thinking?.fail(requestId)){$('waiting-text').textContent='Проверку можно повторить.'}
+   else {thinking?.finish(requestId);$('waiting').hidden=true}
+   busy=false;$('ask').querySelector('button').disabled=false;$('question').focus({preventScroll:true});
+ }
 }
 $('ask').onsubmit=e=>{e.preventDefault();send()};
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!e.repeat)send()}});

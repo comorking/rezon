@@ -1,0 +1,8 @@
+.thinking-cube > img {
+  display: block;
+  width: var(--thinking-cube-size, clamp(76px, 17vw, 128px));
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.thinking-cube[hidden] { display: none; }
