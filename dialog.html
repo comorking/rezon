@@ -35,10 +35,11 @@ footer{font-size:11px;color:var(--muted);margin-top:40px}[hidden]{display:none!i
 <link rel="stylesheet" href="/static/thinking-cubes.css">
 <link rel="stylesheet" href="/static/visual.css">
 <script type="module" src="/static/visual.mjs"></script>
+<script type="module" src="/static/wordmark-motion.mjs"></script>
 </head><body>
 <div class="wave-field" aria-hidden="true"></div>
 <nav><img class="brand-logo" src="/static/comorking.svg" alt="Коморкинг"><a class="beta" href="/beta">Попробовать Beta ↗</a><img class="brand-logo" src="/static/softline.svg" alt="Softline"></nav>
-<main><header class="intro"><h1>РЕЗОН<span>.</span></h1><p>Найдём основание для вашего следующего шага.</p><div class="notice"></div></header>
+<main><header class="intro"><h1>РЕЗОН</h1><p class="descriptor">Как действовать <strong>по регламенту</strong> в вашей ситуации</p><div class="notice"></div></header>
 <form id="ask" class="composer"><label for="question" class="speaker">ВАША СИТУАЦИЯ</label>
 <textarea id="question" required minlength="1" maxlength="2000" rows="2" placeholder="Что вы хотите выяснить или сделать?" aria-describedby="hint"></textarea>
 <div class="composer-bottom"><span id="hint" class="keys">Enter — отправить · Shift+Enter — новая строка</span><button class="send" type="submit">Спросить ↗</button></div></form>
